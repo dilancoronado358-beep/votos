@@ -121,6 +121,18 @@ document.addEventListener('DOMContentLoaded', function () {
             })
             .subscribe();
 
+        // Canal en tiempo real para Asistencias (ubicaciones iniciales)
+        supabase.channel('asistencias-live')
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'asistencias' }, async function(payload) {
+                // Obtener el username del usuario que reportó asistencia
+                var usrRes = await supabase.from('usuarios').select('username').eq('id', payload.new.user_id).single();
+                var username = usrRes.data ? usrRes.data.username : 'Desconocido';
+                showToast('📍 ' + username + ' se instaló en: ' + (payload.new.establecimiento || 'un recinto'), 'success');
+                // Actualizar el mapa en todos los paneles abiertos
+                refreshAttendanceMap();
+            })
+            .subscribe();
+
         // Canal en tiempo real para chat
         supabase.channel('chat-live')
             .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mensajes' }, async function(payload) {
@@ -563,13 +575,15 @@ document.addEventListener('DOMContentLoaded', function () {
             };
             var ins = await supabase.from('asistencias').insert([payload]);
             if (ins.error) throw ins.error;
-            showToast('✅ Instalación reportada con éxito', 'success');
+            showToast('✅ Instalación reportada con éxito — Ubicación en mapa actualizada', 'success');
             document.getElementById('asistencia-establecimiento').value = '';
             btn.textContent = '📍 Asistencia Confirmada';
+            // Actualizar el mapa en tiempo real inmediatamente
+            refreshAttendanceMap();
         } catch(e) {
             showToast('Error: ' + e.message, 'error');
             btn.disabled = false;
-            btn.textContent = '📍 Confirmar Asistencia';
+            btn.textContent = '📍 Confirmar Asistencia (GPS)';
         }
     };
 
@@ -816,9 +830,13 @@ document.addEventListener('DOMContentLoaded', function () {
         if (tbody) tbody.innerHTML = getSkeletonTableRows(6);
         
         try {
-            var res = await supabase.from('votos').select('*, usuarios(username)').order('created_at', { ascending: false });
+            var [res, asistRes] = await Promise.all([
+                supabase.from('votos').select('*, usuarios(username)').order('created_at', { ascending: false }),
+                supabase.from('asistencias').select('*, usuarios(username)').order('created_at', { ascending: false })
+            ]);
             if (res.error) throw res.error;
             baseData = res.data || [];
+            window._latestAsistencias = asistRes.data || [];
             
             // Search filter
             var searchTerm = document.getElementById('base-search-votos') ? document.getElementById('base-search-votos').value.toLowerCase() : '';
@@ -835,7 +853,7 @@ document.addEventListener('DOMContentLoaded', function () {
             updateBaseStats(baseData);
             renderDashboardTable();
             fetchAlertasActivas();
-            renderMap('map-base', baseData, window._activeAlerts || []);
+            renderMap('map-base', baseData, window._activeAlerts || [], window._latestAsistencias);
         } catch (err) {
             if (tbody) tbody.innerHTML = '<tr><td colspan="5" style="color:red;text-align:center;">Error: ' + err.message + '</td></tr>';
         }
@@ -1012,7 +1030,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 ? '<a href="https://www.google.com/maps/search/?api=1&query=' + rec.latitud + ',' + rec.longitud + '" target="_blank" style="color:var(--primary); font-size:1.2rem;" title="Ver en Mapa">📍</a>'
                 : '<span style="color:var(--text-muted); font-size:0.8rem;">—</span>';
 
-            var actaBtn = '<button class="btn-view-doc" style="width:100%;" onclick="window._openModal(\'' + rec.evidencia_url + '\')">Ver Acta</button>';
+            var recB64 = btoa(encodeURIComponent(JSON.stringify(rec)));
+            var actaBtn = '<div style="display:flex;gap:4px;"><button class="btn-view-doc" style="flex:1;" onclick="window._openModal(\'' + rec.evidencia_url + '\')">Ver Acta</button>' +
+                '<button class="btn btn-danger btn-small" style="padding:4px 8px; font-size:0.75rem; border-radius:6px;" onclick="window._generateImpugnacion(\'' + recB64 + '\')" title="Generar Impugnación">📄 Impugnar</button></div>';
 
             var mesaCell = '<td><strong>Mesa ' + rec.junta_numero + genText + '</strong><br><span style="color:var(--text-muted);font-size:0.75rem;">' + (rec.establecimiento || '—') + '</span></td>';
             var timeCell = '<td style="color:var(--text-muted);font-size:0.85rem;">' + t + '</td>';
@@ -1509,7 +1529,10 @@ document.addEventListener('DOMContentLoaded', function () {
             var mesaCell = '<td><div style="font-weight:700;">Mesa ' + rec.junta_numero + ' ' + gen + '</div>' + est + '</td>';
             var timeCell = '<td>' + (rec.total_sufragantes || 0) + '</td><td>' + timeStr + '</td>';
             var mapLink = rec.latitud && rec.longitud ? '<a href="https://www.google.com/maps?q=' + rec.latitud + ',' + rec.longitud + '" target="_blank" style="text-decoration:none;" title="Ver en Mapa">📍</a>' : '—';
-            var actaBtn = rec.evidencia_url ? '<button class="btn btn-secondary btn-small" onclick="window._openModal(\'' + rec.evidencia_url + '\')" style="padding:4px 8px; font-size:0.75rem;">Ver</button>' : '—';
+            
+            var recB64 = btoa(encodeURIComponent(JSON.stringify(rec)));
+            var impBtn = '<button class="btn btn-danger btn-small" onclick="window._generateImpugnacion(\'' + recB64 + '\')" style="padding:4px 8px; font-size:0.75rem; margin-left:4px;" title="Generar Impugnación">📄 Impugnar</button>';
+            var actaBtn = rec.evidencia_url ? '<button class="btn btn-secondary btn-small" onclick="window._openModal(\'' + rec.evidencia_url + '\')" style="padding:4px 8px; font-size:0.75rem;">Ver</button>' + impBtn : impBtn;
 
             var dataCells = '';
             if (tab === 'alcalde') {
@@ -1598,10 +1621,12 @@ document.addEventListener('DOMContentLoaded', function () {
         if (usersTbody) usersTbody.innerHTML = getSkeletonTableRows(3);
         
         try {
-            var [votosRes, usersRes] = await Promise.all([
+            var [votosRes, usersRes, asistRes] = await Promise.all([
                 supabase.from('votos').select('*, usuarios(username)').order('created_at', { ascending: false }),
-                supabase.from('usuarios').select('*').order('created_at', { ascending: false })
+                supabase.from('usuarios').select('*').order('created_at', { ascending: false }),
+                supabase.from('asistencias').select('*, usuarios(username)').order('created_at', { ascending: false })
             ]);
+            window._latestAsistencias = (asistRes && asistRes.data) ? asistRes.data : [];
 
             // Stats
             if (!votosRes.error) {
@@ -1656,7 +1681,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 renderRanking(votosRes.data);
                 updateTicker(votosRes.data);
                 fetchAlertasActivas();
-                renderMap('map-admin', votosRes.data, window._activeAlerts || []);
+                renderMap('map-admin', votosRes.data, window._activeAlerts || [], window._latestAsistencias || []);
             }
 
             if (!usersRes.error) {
@@ -2281,12 +2306,31 @@ document.addEventListener('DOMContentLoaded', function () {
     var maps = {};
     var mapMarkers = {};
 
-    function renderMap(mapId, records, alerts) {
+    // Función para refrescar el mapa con las asistencias actualizadas
+    async function refreshAttendanceMap() {
+        try {
+            var asistRes = await supabase.from('asistencias').select('*, usuarios(username)').order('created_at', { ascending: false });
+            window._latestAsistencias = (asistRes && asistRes.data) ? asistRes.data : [];
+            // Actualizar mapas que estén inicializados
+            if (maps['map-admin'] && document.getElementById('map-admin')) {
+                renderMap('map-admin', window._lastVotosData || [], window._activeAlerts || [], window._latestAsistencias);
+            }
+            if (maps['map-base'] && document.getElementById('map-base')) {
+                renderMap('map-base', baseData || [], window._activeAlerts || [], window._latestAsistencias);
+            }
+        } catch(e) { console.error('Error refreshing attendance map:', e); }
+    }
+    window._refreshAttendanceMap = refreshAttendanceMap;
+
+    function renderMap(mapId, records, alerts, asistencias) {
         if (!document.getElementById(mapId)) return;
         if (typeof L === 'undefined') return;
 
+        // Guardar referencia a los últimos votos para refrescos del mapa
+        if (records && records.length > 0) window._lastVotosData = records;
+
         if (!maps[mapId]) {
-            maps[mapId] = L.map(mapId).setView([-1.8312, -78.1834], 6);
+            maps[mapId] = L.map(mapId).setView([0.8122, -77.7198], 12); // Centro en Tulcán (Carchi)
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '© OpenStreetMap'
             }).addTo(maps[mapId]);
@@ -2297,17 +2341,68 @@ document.addEventListener('DOMContentLoaded', function () {
         layer.clearLayers();
         var bounds = [];
 
+        // ── ASISTENCIAS (ubicaciones iniciales) — marcadores AZULES con usuario ──
+        if (asistencias && asistencias.length > 0) {
+            // Agrupar por establecimiento para mostrar todos los usuarios en un punto
+            var groupedAsist = {};
+            asistencias.forEach(function(a) {
+                if (!a.latitud || !a.longitud) return;
+                var key = a.latitud.toFixed(5) + ',' + a.longitud.toFixed(5);
+                if (!groupedAsist[key]) {
+                    groupedAsist[key] = {
+                        lat: a.latitud, lon: a.longitud,
+                        establecimiento: a.establecimiento || 'Sin nombre',
+                        usuarios: []
+                    };
+                }
+                var uname = (a.usuarios && a.usuarios.username) ? a.usuarios.username : 'Desconocido';
+                var hora = new Date(a.created_at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
+                groupedAsist[key].usuarios.push({ username: uname, hora: hora });
+            });
+
+            Object.values(groupedAsist).forEach(function(g) {
+                var asistIcon = L.divIcon({
+                    className: '',
+                    html: '<div style="background:#3b82f6; border:2px solid #1d4ed8; border-radius:50%; width:18px; height:18px; display:flex; align-items:center; justify-content:center; font-size:10px; box-shadow:0 2px 6px rgba(59,130,246,0.7);">👤</div>',
+                    iconSize: [18, 18],
+                    iconAnchor: [9, 9]
+                });
+                var m = L.marker([g.lat, g.lon], { icon: asistIcon });
+                var usersList = g.usuarios.map(function(u) {
+                    return '<li style="padding:2px 0;">👤 <strong>' + u.username + '</strong> <span style="color:#64748b; font-size:0.75rem;">(' + u.hora + ')</span></li>';
+                }).join('');
+                var popupHtml = '<div style="min-width:180px; font-family:Inter,sans-serif;">' +
+                    '<div style="background:#1d4ed8; color:#fff; padding:6px 10px; border-radius:6px 6px 0 0; font-weight:700; font-size:0.85rem; margin:-8px -8px 8px;">📍 ' + g.establecimiento + '</div>' +
+                    '<div style="font-size:0.8rem; color:#334155; margin-bottom:4px; font-weight:600;">Personas instaladas:</div>' +
+                    '<ul style="padding-left:4px; margin:0; list-style:none; font-size:0.82rem;">' + usersList + '</ul>' +
+                    '</div>';
+                m.bindPopup(popupHtml, { maxWidth: 260 });
+                layer.addLayer(m);
+                bounds.push([g.lat, g.lon]);
+            });
+        }
+
+        // ── VOTOS — marcadores VERDES con datos de mesa ──
         records.forEach(function(r) {
             if (r.latitud && r.longitud) {
+                var username = (r.usuarios && r.usuarios.username) ? r.usuarios.username : 'Desconocido';
+                var hora = new Date(r.created_at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
                 var m = L.circleMarker([r.latitud, r.longitud], {
-                    radius: 6, fillColor: '#22c55e', color: '#16a34a', weight: 2, opacity: 1, fillOpacity: 0.8
+                    radius: 8, fillColor: '#22c55e', color: '#16a34a', weight: 2, opacity: 1, fillOpacity: 0.85
                 });
-                m.bindPopup('<strong>Mesa ' + (r.junta_numero||'') + '</strong><br>' + (r.establecimiento||''));
+                var popupHtml = '<div style="min-width:180px; font-family:Inter,sans-serif;">' +
+                    '<div style="background:#15803d; color:#fff; padding:6px 10px; border-radius:6px 6px 0 0; font-weight:700; font-size:0.85rem; margin:-8px -8px 8px;">🗳️ Mesa ' + (r.junta_numero||'') + (r.genero ? ' (' + r.genero.charAt(0) + ')' : '') + '</div>' +
+                    '<div style="font-size:0.82rem; color:#334155;"><strong>📍 ' + (r.establecimiento||'Sin recinto') + '</strong></div>' +
+                    '<div style="font-size:0.8rem; color:#475569; margin-top:4px;">👤 <strong>' + username + '</strong> &bull; 🕐 ' + hora + '</div>' +
+                    '<div style="font-size:0.8rem; color:#3b82f6; font-weight:700; margin-top:4px;">Fabián: ' + (r.cantidad_votos||0) + ' votos</div>' +
+                    '</div>';
+                m.bindPopup(popupHtml, { maxWidth: 240 });
                 layer.addLayer(m);
                 bounds.push([r.latitud, r.longitud]);
             }
         });
 
+        // ── SOS ALERTAS — marcadores rojos parpadeantes ──
         if (alerts) {
             var sosIcon = L.divIcon({ className: 'sos-marker-flash', html: '🚨', iconSize: [24, 24] });
             alerts.forEach(function(a) {
@@ -2328,7 +2423,7 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
 
-        if (bounds.length > 0) maps[mapId].fitBounds(bounds, { padding: [20, 20], maxZoom: 14 });
+        if (bounds.length > 0) maps[mapId].fitBounds(bounds, { padding: [20, 20], maxZoom: 15 });
     }
 
     // ================================================
