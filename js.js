@@ -483,14 +483,19 @@ document.addEventListener('DOMContentLoaded', function () {
         var msg = prompt('🚨 ALERTA SOS: ¿Cuál es la emergencia en el recinto ' + est + '?');
         if (!msg) return;
 
+        showToast('📍 Obteniendo ubicación GPS...', 'success');
+        var loc = await getLocation();
+
         try {
             var ins = await supabase.from('alertas').insert([{
                 user_id: currentUser.id,
                 establecimiento: est,
-                mensaje: msg
+                mensaje: msg,
+                latitud: loc.lat,
+                longitud: loc.lon
             }]);
             if (ins.error) throw ins.error;
-            showToast('🚨 SOS Enviado. La sede ha sido notificada.', 'success');
+            showToast('🚨 SOS Enviado con ubicación GPS. La sede ha sido notificada.', 'success');
         } catch(e) {
             showToast('Error al enviar SOS: ' + e.message, 'error');
         }
@@ -785,7 +790,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var pnlAdmin = document.getElementById('panel-alertas-admin');
         var lstAdmin = document.getElementById('lista-alertas-admin');
 
-        var res = await supabase.from('alertas').select('*').eq('resuelta', false).order('created_at', { ascending: false });
+        var res = await supabase.from('alertas').select('*, usuarios(username)').eq('resuelta', false).order('created_at', { ascending: false });
         window._activeAlerts = res.data || [];
         
         if (res.error || !res.data || res.data.length === 0) {
@@ -2343,9 +2348,19 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // ── ASISTENCIAS (ubicaciones iniciales) — marcadores AZULES con usuario ──
         if (asistencias && asistencias.length > 0) {
-            // Agrupar por establecimiento para mostrar todos los usuarios en un punto
+            // Deduplicar: quedarse solo con la asistencia más reciente por usuario
+            // (el query ya viene ordenado por created_at DESC, así que el primero es el más reciente)
+            var seenUsers = {};
+            var uniqueAsist = asistencias.filter(function(a) {
+                var uid = a.user_id || (a.usuarios && a.usuarios.username) || Math.random();
+                if (seenUsers[uid]) return false;
+                seenUsers[uid] = true;
+                return true;
+            });
+
+            // Agrupar por coordenada para mostrar todos los usuarios en un mismo punto
             var groupedAsist = {};
-            asistencias.forEach(function(a) {
+            uniqueAsist.forEach(function(a) {
                 if (!a.latitud || !a.longitud) return;
                 var key = a.latitud.toFixed(5) + ',' + a.longitud.toFixed(5);
                 if (!groupedAsist[key]) {
@@ -2402,24 +2417,46 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
 
-        // ── SOS ALERTAS — marcadores rojos parpadeantes ──
+        // ── SOS ALERTAS — marcadores rojos pulsantes con popup de emergencia ──
         if (alerts) {
-            var sosIcon = L.divIcon({ className: 'sos-marker-flash', html: '🚨', iconSize: [24, 24] });
             alerts.forEach(function(a) {
-                if (a.latitud && a.longitud) {
-                    var m = L.marker([a.latitud, a.longitud], { icon: sosIcon });
-                    m.bindPopup('<strong style="color:red;">🚨 SOS ALERTA</strong><br>' + (a.establecimiento||'') + '<br>' + a.mensaje);
-                    layer.addLayer(m);
-                    bounds.push([a.latitud, a.longitud]);
-                } else {
+                var lat = a.latitud;
+                var lon = a.longitud;
+
+                // Si la alerta no tiene GPS propio, intentar encontrar coordenadas del mismo recinto
+                if (!lat || !lon) {
                     var rec = records.find(function(rx) { return rx.establecimiento === a.establecimiento && rx.latitud; });
-                    if (rec) {
-                        var m2 = L.marker([rec.latitud, rec.longitud], { icon: sosIcon });
-                        m2.bindPopup('<strong style="color:red;">🚨 SOS ALERTA</strong><br>' + (a.establecimiento||'') + '<br>' + a.mensaje);
-                        layer.addLayer(m2);
-                        bounds.push([rec.latitud, rec.longitud]);
-                    }
+                    if (rec) { lat = rec.latitud; lon = rec.longitud; }
                 }
+                // También buscar en asistencias
+                if (!lat || !lon && asistencias) {
+                    var asist = asistencias.find(function(ax) { return ax.establecimiento === a.establecimiento && ax.latitud; });
+                    if (asist) { lat = asist.latitud; lon = asist.longitud; }
+                }
+
+                if (!lat || !lon) return; // Sin coordenadas disponibles, no pintar
+
+                var username = a.usuarios ? a.usuarios.username : (a.user_id ? '—' : 'Desconocido');
+                var hora = new Date(a.created_at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
+
+                var sosIcon = L.divIcon({
+                    className: '',
+                    html: '<div class="sos-map-pin"><span>🚨</span></div>',
+                    iconSize: [32, 32],
+                    iconAnchor: [16, 16]
+                });
+
+                var m = L.marker([lat, lon], { icon: sosIcon });
+                var popupHtml = '<div style="min-width:200px; font-family:Inter,sans-serif;">' +
+                    '<div style="background:#dc2626; color:#fff; padding:6px 10px; border-radius:6px 6px 0 0; font-weight:700; font-size:0.85rem; margin:-8px -8px 8px; display:flex; align-items:center; gap:6px;">' +
+                    '🚨 ALERTA SOS</div>' +
+                    '<div style="font-size:0.82rem; color:#334155;"><strong>📍 ' + (a.establecimiento||'Sin recinto') + '</strong></div>' +
+                    '<div style="background:#fef2f2; border-left:3px solid #dc2626; padding:6px 8px; border-radius:4px; margin-top:6px; font-size:0.82rem; color:#991b1b; font-weight:600;">💬 ' + (a.mensaje||'Sin mensaje') + '</div>' +
+                    (username && username !== '—' ? '<div style="font-size:0.78rem; color:#475569; margin-top:5px;">👤 <strong>' + username + '</strong> &bull; 🕐 ' + hora + '</div>' : '<div style="font-size:0.78rem; color:#475569; margin-top:5px;">🕐 ' + hora + '</div>') +
+                    '</div>';
+                m.bindPopup(popupHtml, { maxWidth: 260 });
+                layer.addLayer(m);
+                bounds.push([lat, lon]);
             });
         }
 

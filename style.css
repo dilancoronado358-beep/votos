@@ -1274,6 +1274,39 @@ body.is-login-screen .bg-shape {
     100% { transform: scale(1); filter: drop-shadow(0 0 5px red); }
 }
 
+/* Nuevo pin SOS en el mapa: círculo rojo pulsante */
+.sos-map-pin {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    background: #dc2626;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.8);
+    animation: sosPinPulse 1.2s ease-in-out infinite;
+    cursor: pointer;
+}
+.sos-map-pin::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    background: rgba(220, 38, 38, 0.35);
+    animation: sosRipple 1.2s ease-out infinite;
+}
+@keyframes sosPinPulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 2px 8px rgba(220,38,38,0.8); }
+    50%       { transform: scale(1.15); box-shadow: 0 4px 20px rgba(220,38,38,1); }
+}
+@keyframes sosRipple {
+    0%   { transform: scale(0.8); opacity: 0.8; }
+    100% { transform: scale(1.8); opacity: 0; }
+}
+
 /* =========================================
    CHAT INTERNO (WAR ROOM)
    ========================================= */
