@@ -107,7 +107,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Canal en tiempo real para Alertas SOS
         supabase.channel('alertas-live')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'alertas' }, function(payload) {
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'alertas' }, async function(payload) {
                 if (payload.eventType === 'INSERT') {
                     var a = payload.new;
                     audioSiren.loop = true;
@@ -116,7 +116,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     document.getElementById('sos-alert-banner').style.display = 'block';
                     sendPushNotification('🚨 ALERTA SOS 🚨', { body: a.establecimiento + ': ' + a.mensaje, icon: 'https://cdn-icons-png.flaticon.com/512/564/564276.png' });
                 }
-                fetchAlertasActivas();
+                // Actualizar panel de alertas Y refrescar mapa inmediatamente
+                await fetchAlertasActivas();
+                refreshSOSMap();
                 if (window._isTVMode) window._refreshTV();
             })
             .subscribe();
@@ -810,6 +812,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if(pnlBase && lstBase) { pnlBase.style.display = 'block'; lstBase.innerHTML = htmlAlertas; }
         if(pnlAdmin && lstAdmin) { pnlAdmin.style.display = 'block'; lstAdmin.innerHTML = htmlAlertas; }
+
+        // Refrescar el mapa con las alertas actualizadas
+        refreshSOSMap();
     }
 
     window._resolverAlerta = async function(id) {
@@ -2326,6 +2331,19 @@ document.addEventListener('DOMContentLoaded', function () {
         } catch(e) { console.error('Error refreshing attendance map:', e); }
     }
     window._refreshAttendanceMap = refreshAttendanceMap;
+
+    // Función para refrescar el mapa con las alertas SOS actualizadas (sin recargar página)
+    function refreshSOSMap() {
+        try {
+            if (maps['map-admin'] && document.getElementById('map-admin')) {
+                renderMap('map-admin', window._lastVotosData || [], window._activeAlerts || [], window._latestAsistencias || []);
+            }
+            if (maps['map-base'] && document.getElementById('map-base')) {
+                renderMap('map-base', baseData || [], window._activeAlerts || [], window._latestAsistencias || []);
+            }
+        } catch(e) { console.error('Error refreshing SOS map:', e); }
+    }
+    window._refreshSOSMap = refreshSOSMap;
 
     function renderMap(mapId, records, alerts, asistencias) {
         if (!document.getElementById(mapId)) return;
