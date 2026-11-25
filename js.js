@@ -2349,11 +2349,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!document.getElementById(mapId)) return;
         if (typeof L === 'undefined') return;
 
-        // Guardar referencia a los últimos votos para refrescos del mapa
         if (records && records.length > 0) window._lastVotosData = records;
 
         if (!maps[mapId]) {
-            maps[mapId] = L.map(mapId).setView([0.8122, -77.7198], 12); // Centro en Tulcán (Carchi)
+            maps[mapId] = L.map(mapId).setView([0.8122, -77.7198], 12);
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '© OpenStreetMap'
             }).addTo(maps[mapId]);
@@ -2364,10 +2363,20 @@ document.addEventListener('DOMContentLoaded', function () {
         layer.clearLayers();
         var bounds = [];
 
-        // ── ASISTENCIAS (ubicaciones iniciales) — marcadores AZULES con usuario ──
+        // ── Sistema anti-solapamiento: desplaza en espiral marcadores con mismas coords ──
+        var coordCount = {};
+        function getOffsetCoords(lat, lon) {
+            var key = parseFloat(lat).toFixed(4) + ',' + parseFloat(lon).toFixed(4);
+            var idx = coordCount[key] || 0;
+            coordCount[key] = idx + 1;
+            if (idx === 0) return [lat, lon];
+            var r = 0.00012 * Math.ceil(idx / 8);
+            var angle = (Math.PI / 4) * idx;
+            return [lat + r * Math.sin(angle), lon + r * Math.cos(angle)];
+        }
+
+        // ── ASISTENCIAS — marcadores AZULES ──
         if (asistencias && asistencias.length > 0) {
-            // Deduplicar: quedarse solo con la asistencia más reciente por usuario
-            // (el query ya viene ordenado por created_at DESC, así que el primero es el más reciente)
             var seenUsers = {};
             var uniqueAsist = asistencias.filter(function(a) {
                 var uid = a.user_id || (a.usuarios && a.usuarios.username) || Math.random();
@@ -2376,17 +2385,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 return true;
             });
 
-            // Agrupar por coordenada para mostrar todos los usuarios en un mismo punto
             var groupedAsist = {};
             uniqueAsist.forEach(function(a) {
                 if (!a.latitud || !a.longitud) return;
                 var key = a.latitud.toFixed(5) + ',' + a.longitud.toFixed(5);
                 if (!groupedAsist[key]) {
-                    groupedAsist[key] = {
-                        lat: a.latitud, lon: a.longitud,
-                        establecimiento: a.establecimiento || 'Sin nombre',
-                        usuarios: []
-                    };
+                    groupedAsist[key] = { lat: a.latitud, lon: a.longitud, establecimiento: a.establecimiento || 'Sin nombre', usuarios: [] };
                 }
                 var uname = (a.usuarios && a.usuarios.username) ? a.usuarios.username : 'Desconocido';
                 var hora = new Date(a.created_at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
@@ -2394,92 +2398,85 @@ document.addEventListener('DOMContentLoaded', function () {
             });
 
             Object.values(groupedAsist).forEach(function(g) {
+                var coords = getOffsetCoords(g.lat, g.lon);
+                var count = g.usuarios.length;
                 var asistIcon = L.divIcon({
                     className: '',
-                    html: '<div style="background:#3b82f6; border:2px solid #1d4ed8; border-radius:50%; width:18px; height:18px; display:flex; align-items:center; justify-content:center; font-size:10px; box-shadow:0 2px 6px rgba(59,130,246,0.7);">👤</div>',
-                    iconSize: [18, 18],
-                    iconAnchor: [9, 9]
+                    html: '<div style="background:#3b82f6;border:2px solid #1d4ed8;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;box-shadow:0 2px 8px rgba(59,130,246,0.7);color:#fff;font-weight:700;">' + (count > 1 ? count : '👤') + '</div>',
+                    iconSize: [22, 22], iconAnchor: [11, 11]
                 });
-                var m = L.marker([g.lat, g.lon], { icon: asistIcon });
+                var m = L.marker(coords, { icon: asistIcon });
                 var usersList = g.usuarios.map(function(u) {
-                    return '<li style="padding:2px 0;">👤 <strong>' + u.username + '</strong> <span style="color:#64748b; font-size:0.75rem;">(' + u.hora + ')</span></li>';
+                    return '<li style="padding:3px 0;border-bottom:1px solid #f1f5f9;">👤 <strong>' + u.username + '</strong> <span style="color:#64748b;font-size:0.75rem;">(' + u.hora + ')</span></li>';
                 }).join('');
-                var popupHtml = '<div style="min-width:180px; font-family:Inter,sans-serif;">' +
-                    '<div style="background:#1d4ed8; color:#fff; padding:6px 10px; border-radius:6px 6px 0 0; font-weight:700; font-size:0.85rem; margin:-8px -8px 8px;">📍 ' + g.establecimiento + '</div>' +
-                    '<div style="font-size:0.8rem; color:#334155; margin-bottom:4px; font-weight:600;">Personas instaladas:</div>' +
-                    '<ul style="padding-left:4px; margin:0; list-style:none; font-size:0.82rem;">' + usersList + '</ul>' +
-                    '</div>';
+                var popupHtml = '<div style="min-width:190px;font-family:Inter,sans-serif;">' +
+                    '<div style="background:#1d4ed8;color:#fff;padding:7px 10px;border-radius:6px 6px 0 0;font-weight:700;font-size:0.85rem;margin:-8px -8px 8px;">📍 ' + g.establecimiento + '</div>' +
+                    '<div style="font-size:0.78rem;color:#64748b;margin-bottom:5px;font-weight:600;">' + count + ' persona' + (count > 1 ? 's instaladas' : ' instalada') + '</div>' +
+                    '<ul style="padding:0;margin:0;list-style:none;font-size:0.82rem;">' + usersList + '</ul></div>';
                 m.bindPopup(popupHtml, { maxWidth: 260 });
                 layer.addLayer(m);
-                bounds.push([g.lat, g.lon]);
+                bounds.push(coords);
             });
         }
 
-        // ── VOTOS — marcadores VERDES con datos de mesa ──
+        // ── VOTOS — marcadores VERDES ──
         records.forEach(function(r) {
             if (r.latitud && r.longitud) {
+                var coords = getOffsetCoords(r.latitud, r.longitud);
                 var username = (r.usuarios && r.usuarios.username) ? r.usuarios.username : 'Desconocido';
                 var hora = new Date(r.created_at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
-                var m = L.circleMarker([r.latitud, r.longitud], {
-                    radius: 8, fillColor: '#22c55e', color: '#16a34a', weight: 2, opacity: 1, fillOpacity: 0.85
+                var m = L.circleMarker(coords, {
+                    radius: 9, fillColor: '#22c55e', color: '#16a34a', weight: 2, opacity: 1, fillOpacity: 0.9
                 });
-                var popupHtml = '<div style="min-width:180px; font-family:Inter,sans-serif;">' +
-                    '<div style="background:#15803d; color:#fff; padding:6px 10px; border-radius:6px 6px 0 0; font-weight:700; font-size:0.85rem; margin:-8px -8px 8px;">🗳️ Mesa ' + (r.junta_numero||'') + (r.genero ? ' (' + r.genero.charAt(0) + ')' : '') + '</div>' +
-                    '<div style="font-size:0.82rem; color:#334155;"><strong>📍 ' + (r.establecimiento||'Sin recinto') + '</strong></div>' +
-                    '<div style="font-size:0.8rem; color:#475569; margin-top:4px;">👤 <strong>' + username + '</strong> &bull; 🕐 ' + hora + '</div>' +
-                    '<div style="font-size:0.8rem; color:#3b82f6; font-weight:700; margin-top:4px;">Fabián: ' + (r.cantidad_votos||0) + ' votos</div>' +
-                    '</div>';
+                var popupHtml = '<div style="min-width:190px;font-family:Inter,sans-serif;">' +
+                    '<div style="background:#15803d;color:#fff;padding:7px 10px;border-radius:6px 6px 0 0;font-weight:700;font-size:0.85rem;margin:-8px -8px 8px;">🗳️ Mesa ' + (r.junta_numero||'') + (r.genero ? ' (' + r.genero.charAt(0) + ')' : '') + '</div>' +
+                    '<div style="font-size:0.82rem;color:#334155;"><strong>📍 ' + (r.establecimiento||'Sin recinto') + '</strong></div>' +
+                    '<div style="font-size:0.8rem;color:#475569;margin-top:4px;">👤 <strong>' + username + '</strong> &bull; 🕐 ' + hora + '</div>' +
+                    '<div style="font-size:0.85rem;color:#3b82f6;font-weight:700;margin-top:5px;padding-top:4px;border-top:1px solid #e2e8f0;">Fabián: ' + (r.cantidad_votos||0) + ' votos</div></div>';
                 m.bindPopup(popupHtml, { maxWidth: 240 });
                 layer.addLayer(m);
-                bounds.push([r.latitud, r.longitud]);
+                bounds.push(coords);
             }
         });
 
-        // ── SOS ALERTAS — marcadores rojos pulsantes con popup de emergencia ──
+        // ── SOS ALERTAS — marcadores ROJOS pulsantes ──
         if (alerts) {
             alerts.forEach(function(a) {
-                var lat = a.latitud;
-                var lon = a.longitud;
-
-                // Si la alerta no tiene GPS propio, intentar encontrar coordenadas del mismo recinto
+                var lat = a.latitud, lon = a.longitud;
                 if (!lat || !lon) {
                     var rec = records.find(function(rx) { return rx.establecimiento === a.establecimiento && rx.latitud; });
                     if (rec) { lat = rec.latitud; lon = rec.longitud; }
                 }
-                // También buscar en asistencias
-                if (!lat || !lon && asistencias) {
+                if ((!lat || !lon) && asistencias) {
                     var asist = asistencias.find(function(ax) { return ax.establecimiento === a.establecimiento && ax.latitud; });
                     if (asist) { lat = asist.latitud; lon = asist.longitud; }
                 }
+                if (!lat || !lon) return;
 
-                if (!lat || !lon) return; // Sin coordenadas disponibles, no pintar
-
-                var username = a.usuarios ? a.usuarios.username : (a.user_id ? '—' : 'Desconocido');
+                var coords = getOffsetCoords(lat, lon);
+                var username = a.usuarios ? a.usuarios.username : '—';
                 var hora = new Date(a.created_at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
-
                 var sosIcon = L.divIcon({
                     className: '',
                     html: '<div class="sos-map-pin"><span>🚨</span></div>',
-                    iconSize: [32, 32],
-                    iconAnchor: [16, 16]
+                    iconSize: [32, 32], iconAnchor: [16, 16]
                 });
-
-                var m = L.marker([lat, lon], { icon: sosIcon });
-                var popupHtml = '<div style="min-width:200px; font-family:Inter,sans-serif;">' +
-                    '<div style="background:#dc2626; color:#fff; padding:6px 10px; border-radius:6px 6px 0 0; font-weight:700; font-size:0.85rem; margin:-8px -8px 8px; display:flex; align-items:center; gap:6px;">' +
-                    '🚨 ALERTA SOS</div>' +
-                    '<div style="font-size:0.82rem; color:#334155;"><strong>📍 ' + (a.establecimiento||'Sin recinto') + '</strong></div>' +
-                    '<div style="background:#fef2f2; border-left:3px solid #dc2626; padding:6px 8px; border-radius:4px; margin-top:6px; font-size:0.82rem; color:#991b1b; font-weight:600;">💬 ' + (a.mensaje||'Sin mensaje') + '</div>' +
-                    (username && username !== '—' ? '<div style="font-size:0.78rem; color:#475569; margin-top:5px;">👤 <strong>' + username + '</strong> &bull; 🕐 ' + hora + '</div>' : '<div style="font-size:0.78rem; color:#475569; margin-top:5px;">🕐 ' + hora + '</div>') +
+                var m = L.marker(coords, { icon: sosIcon });
+                var popupHtml = '<div style="min-width:200px;font-family:Inter,sans-serif;">' +
+                    '<div style="background:#dc2626;color:#fff;padding:7px 10px;border-radius:6px 6px 0 0;font-weight:700;font-size:0.85rem;margin:-8px -8px 8px;">🚨 ALERTA SOS</div>' +
+                    '<div style="font-size:0.82rem;color:#334155;"><strong>📍 ' + (a.establecimiento||'Sin recinto') + '</strong></div>' +
+                    '<div style="background:#fef2f2;border-left:3px solid #dc2626;padding:6px 8px;border-radius:4px;margin-top:6px;font-size:0.82rem;color:#991b1b;font-weight:600;">💬 ' + (a.mensaje||'Sin mensaje') + '</div>' +
+                    (username && username !== '—' ? '<div style="font-size:0.78rem;color:#475569;margin-top:5px;">👤 <strong>' + username + '</strong> &bull; 🕐 ' + hora + '</div>' : '<div style="font-size:0.78rem;color:#475569;margin-top:5px;">🕐 ' + hora + '</div>') +
                     '</div>';
                 m.bindPopup(popupHtml, { maxWidth: 260 });
                 layer.addLayer(m);
-                bounds.push([lat, lon]);
+                bounds.push(coords);
             });
         }
 
         if (bounds.length > 0) maps[mapId].fitBounds(bounds, { padding: [20, 20], maxZoom: 15 });
     }
+
 
     // ================================================
     // GRÁFICO DE TENDENCIA (LÍNEAS)
