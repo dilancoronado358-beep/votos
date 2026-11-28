@@ -419,7 +419,7 @@
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
                         <div class="form-group">
                             <label for="numero-junta">Número de Junta</label>
-                            <input type="number" id="numero-junta" required placeholder="Ej. 12" min="1">
+                            <input type="text" id="numero-junta" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="Ej. 12">
                         </div>
                         <div class="form-group">
                             <label for="genero-junta">Género de la Junta</label>
@@ -438,25 +438,25 @@
                             <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 4 – Edison Romo</label>
-                                    <input type="number" id="pref-l4" required placeholder="0" min="0">
+                                    <input type="text" id="pref-l4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 7 – Lucia Poso</label>
-                                    <input type="number" id="pref-l7" required placeholder="0" min="0">
+                                    <input type="text" id="pref-l7" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 63 – Julio Robles</label>
-                                    <input type="number" id="pref-l63" required placeholder="0" min="0">
+                                    <input type="text" id="pref-l63" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                             </div>
                             <div class="dignidad-subrow" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Blancos</label>
-                                    <input type="number" id="pref-blancos" required placeholder="0" min="0">
+                                    <input type="text" id="pref-blancos" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Nulos</label>
-                                    <input type="number" id="pref-nulos" required placeholder="0" min="0">
+                                    <input type="text" id="pref-nulos" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                             </div>
                         </div>
@@ -469,37 +469,37 @@
                             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 1 – Raúl Lucero</label>
-                                    <input type="number" id="alc-l1" required placeholder="0" min="0">
+                                    <input type="text" id="alc-l1" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 4 – Andrés Ponce</label>
-                                    <input type="number" id="alc-l4" required placeholder="0" min="0">
+                                    <input type="text" id="alc-l4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 7 – Gabriel Jácome</label>
-                                    <input type="number" id="alc-l7" required placeholder="0" min="0">
+                                    <input type="text" id="alc-l7" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group dignidad-highlight" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem; color:var(--text); font-weight:700;">Lista 17-18 – Fabián Robles</label>
-                                    <input type="number" id="cantidad-votos" required placeholder="0" min="0" style="border-color:var(--primary); font-weight:700;">
+                                    <input type="text" id="cantidad-votos" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0" style="border-color:var(--primary); font-weight:700;">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 63 – Rubén Castillo</label>
-                                    <input type="number" id="alc-l63" required placeholder="0" min="0">
+                                    <input type="text" id="alc-l63" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 105 – Javier Proaño</label>
-                                    <input type="number" id="alc-l105" required placeholder="0" min="0">
+                                    <input type="text" id="alc-l105" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                             </div>
                             <div class="dignidad-subrow" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Blancos</label>
-                                    <input type="number" id="votos-blancos" required placeholder="0" min="0">
+                                    <input type="text" id="votos-blancos" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Nulos</label>
-                                    <input type="number" id="votos-nulos" required placeholder="0" min="0">
+                                    <input type="text" id="votos-nulos" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                             </div>
                         </div>
@@ -512,37 +512,37 @@
                             <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 1</label>
-                                    <input type="number" id="cu-l1" required placeholder="0" min="0">
+                                    <input type="text" id="cu-l1" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 4</label>
-                                    <input type="number" id="cu-l4" required placeholder="0" min="0">
+                                    <input type="text" id="cu-l4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 7</label>
-                                    <input type="number" id="cu-l7" required placeholder="0" min="0">
+                                    <input type="text" id="cu-l7" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 17-18</label>
-                                    <input type="number" id="cu-l1718" required placeholder="0" min="0">
+                                    <input type="text" id="cu-l1718" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 63</label>
-                                    <input type="number" id="cu-l63" required placeholder="0" min="0">
+                                    <input type="text" id="cu-l63" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 105</label>
-                                    <input type="number" id="cu-l105" required placeholder="0" min="0">
+                                    <input type="text" id="cu-l105" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                             </div>
                             <div class="dignidad-subrow" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Blancos</label>
-                                    <input type="number" id="cu-blancos" required placeholder="0" min="0">
+                                    <input type="text" id="cu-blancos" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Nulos</label>
-                                    <input type="number" id="cu-nulos" required placeholder="0" min="0">
+                                    <input type="text" id="cu-nulos" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                             </div>
                         </div>
@@ -555,37 +555,37 @@
                             <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 1</label>
-                                    <input type="number" id="cr-l1" required placeholder="0" min="0">
+                                    <input type="text" id="cr-l1" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 4</label>
-                                    <input type="number" id="cr-l4" required placeholder="0" min="0">
+                                    <input type="text" id="cr-l4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 7</label>
-                                    <input type="number" id="cr-l7" required placeholder="0" min="0">
+                                    <input type="text" id="cr-l7" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 17-18</label>
-                                    <input type="number" id="cr-l1718" required placeholder="0" min="0">
+                                    <input type="text" id="cr-l1718" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 63</label>
-                                    <input type="number" id="cr-l63" required placeholder="0" min="0">
+                                    <input type="text" id="cr-l63" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Lista 105</label>
-                                    <input type="number" id="cr-l105" required placeholder="0" min="0">
+                                    <input type="text" id="cr-l105" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                             </div>
                             <div class="dignidad-subrow" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Blancos</label>
-                                    <input type="number" id="cr-blancos" required placeholder="0" min="0">
+                                    <input type="text" id="cr-blancos" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
                                     <label style="font-size:0.76rem;">Nulos</label>
-                                    <input type="number" id="cr-nulos" required placeholder="0" min="0">
+                                    <input type="text" id="cr-nulos" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                             </div>
                         </div>
@@ -594,7 +594,7 @@
                     <!-- TOTALES GENERALES -->
                     <div class="form-group">
                         <label for="total-sufragantes">Total de Sufragantes (Padrón de la Mesa)</label>
-                        <input type="number" id="total-sufragantes" required placeholder="Ej. 350" min="1">
+                        <input type="text" id="total-sufragantes" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="Ej. 350">
                         <small style="color:var(--text-muted); display:block; margin-top:4px; font-size:0.76rem;">Total de electores habilitados en esta junta receptora.</small>
                     </div>
 
@@ -1103,7 +1103,7 @@
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <!-- Supabase SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js.js?v=8"></script>
+    <script src="js.js?v=10"></script>
 
     <script>
         if ('serviceWorker' in navigator) {

@@ -53,8 +53,14 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             if (viewId === 'admin') if (tvBtn) tvBtn.style.display = 'inline-block';
-            if (viewId === 'base') renderDashboard();
-            if (viewId === 'admin') renderAdminDashboard();
+            if (viewId === 'base') {
+                _lastVotosSig = null; _lastAsistSig = null; _lastAlertasSig = null;
+                renderDashboard();
+            }
+            if (viewId === 'admin') {
+                _lastVotosSig = null; _lastAsistSig = null; _lastUsersSig = null; _lastAlertasSig = null;
+                renderAdminDashboard();
+            }
         }
     }
 
@@ -81,84 +87,251 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // ================================================
-    // VERIFICAR SESIÓN GUARDADA + REALTIME
+    // SINCRONIZACIÓN EN TIEMPO REAL (REALTIME + BROADCAST + POLLING INTELIGENTE)
     // ================================================
+    var _syncChannel = null;
+    var _rtChannels = [];
+    var _liveSyncTimer = null;
+    var _livePollInterval = null;
+    var _rtReconnectTimer = null;
+    var _isSyncing = false;
+    var _pendingSync = false;
+
+    var _lastVotosSig = null;
+    var _lastAsistSig = null;
+    var _lastUsersSig = null;
+    var _lastAlertasSig = null;
+    var _lastTVVotosSig = null;
+    var _lastTVAlertasSig = null;
+    var _knownVoteIds = null;
+    var _knownAlertIds = null;
+    var _knownChatIds = {};
+
+    function computeVotosSig(list) {
+        if (!list || list.length === 0) return 'empty';
+        return list.length + '#' + list.map(function (r) {
+            return [
+                r.id, r.junta_numero, r.cantidad_votos, r.votos_blancos, r.votos_nulos,
+                r.pref_l4, r.pref_l7, r.pref_l63, r.pref_blancos, r.pref_nulos,
+                r.alc_l1, r.alc_l4, r.alc_l7, r.alc_l63, r.alc_l105,
+                r.cu_l1, r.cu_l4, r.cu_l7, r.cu_l1718, r.cu_l63, r.cu_l105, r.cu_blancos, r.cu_nulos,
+                r.cr_l1, r.cr_l4, r.cr_l7, r.cr_l1718, r.cr_l63, r.cr_l105, r.cr_blancos, r.cr_nulos,
+                r.total_sufragantes, r.establecimiento, r.observaciones, r.evidencia_url, r.created_at
+            ].join(':');
+        }).join('|');
+    }
+
+    function computeAsistSig(list) {
+        if (!list || list.length === 0) return 'empty';
+        return list.length + '#' + list.map(function (a) {
+            return a.id + ':' + a.establecimiento + ':' + a.created_at;
+        }).join('|');
+    }
+
+    function computeUsersSig(list) {
+        if (!list || list.length === 0) return 'empty';
+        return list.length + '#' + list.map(function (u) {
+            return u.id + ':' + u.username + ':' + u.role;
+        }).join('|');
+    }
+
+    function computeAlertasSig(list) {
+        if (!list || list.length === 0) return 'empty';
+        return list.length + '#' + list.map(function (a) {
+            return a.id + ':' + a.resuelta + ':' + a.created_at;
+        }).join('|');
+    }
+
+    function checkNewVotesAndNotify(records) {
+        if (!records) return;
+        if (_knownVoteIds === null) {
+            _knownVoteIds = {};
+            records.forEach(function (r) { if (r.id != null) _knownVoteIds[String(r.id)] = true; });
+            return;
+        }
+        var newlyArrived = [];
+        records.forEach(function (r) {
+            if (r.id != null && !_knownVoteIds[String(r.id)]) {
+                _knownVoteIds[String(r.id)] = true;
+                newlyArrived.push(r);
+            }
+        });
+        if (newlyArrived.length > 0) {
+            var latest = newlyArrived[0];
+            audioDing.play().catch(function () { });
+            if (window._isTVMode) _playTVFanfare();
+            var title = newlyArrived.length === 1
+                ? 'Nueva acta — Mesa ' + latest.junta_numero
+                : newlyArrived.length + ' nuevas actas recibidas';
+            var body = newlyArrived.length === 1
+                ? 'Se reportan ' + (latest.cantidad_votos || 0) + ' votos en ' + (latest.establecimiento || 'Recinto registrado')
+                : 'Última: Mesa ' + latest.junta_numero + ' (' + (latest.cantidad_votos || 0) + ' votos)';
+            showToast(title + ' (' + (latest.cantidad_votos || 0) + ' votos)', 'success');
+            sendPushNotification(title, { body: body, icon: 'https://cdn-icons-png.flaticon.com/512/190/190411.png' });
+        }
+    }
+
+    function checkNewAlertsAndNotify(alertas) {
+        if (!alertas) return;
+        if (_knownAlertIds === null) {
+            _knownAlertIds = {};
+            alertas.forEach(function (a) { if (a.id != null) _knownAlertIds[String(a.id)] = true; });
+            return;
+        }
+        var fresh = [];
+        alertas.forEach(function (a) {
+            if (a.id != null && !_knownAlertIds[String(a.id)]) {
+                _knownAlertIds[String(a.id)] = true;
+                fresh.push(a);
+            }
+        });
+        if (fresh.length > 0) {
+            var a = fresh[0];
+            audioSiren.loop = true;
+            audioSiren.play().catch(function () { });
+            var alertText = document.getElementById('sos-alert-text');
+            var alertBanner = document.getElementById('sos-alert-banner');
+            if (alertText) alertText.textContent = 'Recinto: ' + (a.establecimiento || 'Sin especificar') + (a.mensaje ? ' — ' + a.mensaje : '');
+            if (alertBanner) alertBanner.style.display = 'block';
+            sendPushNotification('ALERTA SOS', { body: (a.establecimiento || '') + ': ' + (a.mensaje || ''), icon: 'https://cdn-icons-png.flaticon.com/512/564/564276.png' });
+        }
+    }
+
+    function notifyLiveUpdate(kind, meta) {
+        if (!_syncChannel) return;
+        try {
+            _syncChannel.send({
+                type: 'broadcast',
+                event: 'data-updated',
+                payload: { kind: kind || 'all', meta: meta || null, ts: Date.now() }
+            });
+        } catch (e) {
+            console.log('Broadcast send skipped:', e);
+        }
+    }
+
+    function scheduleLiveSync(kind) {
+        if (_liveSyncTimer) clearTimeout(_liveSyncTimer);
+        _liveSyncTimer = setTimeout(function () {
+            _liveSyncTimer = null;
+            runLiveSync(kind);
+        }, 200);
+    }
+
+    async function runLiveSync(kind) {
+        if (!navigator.onLine) return;
+        if (_isSyncing) {
+            _pendingSync = true;
+            return;
+        }
+        _isSyncing = true;
+        try {
+            if (window._isTVMode) {
+                await window._refreshTV(true);
+            } else if (currentView === 'admin') {
+                await fetchAdminData(true);
+            } else if (currentView === 'base') {
+                await fetchDashboardData(true);
+            }
+            if (currentUser && (kind === 'chat' || kind === 'poll' || kind === 'focus')) {
+                await syncChatMessagesSilent();
+            }
+        } catch (e) {
+            console.error('Error en sincronización automática:', e);
+        } finally {
+            _isSyncing = false;
+            if (_pendingSync) {
+                _pendingSync = false;
+                scheduleLiveSync('pending');
+            }
+        }
+    }
+
     function setupRealtime() {
-        // Canal en tiempo real para la tabla votos
-        supabase.channel('votos-live')
+        // Limpiar canales previos si se está reconectando
+        if (_rtChannels.length > 0) {
+            _rtChannels.forEach(function (ch) {
+                try { supabase.removeChannel(ch); } catch (e) { }
+            });
+            _rtChannels = [];
+        }
+
+        function handleStatus(status) {
+            if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+                if (!_rtReconnectTimer && navigator.onLine) {
+                    _rtReconnectTimer = setTimeout(function () {
+                        _rtReconnectTimer = null;
+                        setupRealtime();
+                        runLiveSync('reconnect');
+                    }, 4000);
+                }
+            }
+        }
+
+        // 1. Canal Broadcast (funciona incluso sin publicación postgres_changes habilitada)
+        _syncChannel = supabase.channel('cne-live-sync', {
+            config: { broadcast: { self: false } }
+        })
+            .on('broadcast', { event: 'data-updated' }, function (msg) {
+                var kind = (msg && msg.payload && msg.payload.kind) ? msg.payload.kind : 'all';
+                scheduleLiveSync(kind);
+            })
+            .subscribe(handleStatus);
+        _rtChannels.push(_syncChannel);
+
+        // 2. Canal Postgres Changes para la tabla votos
+        var chVotos = supabase.channel('votos-live')
             .on('postgres_changes', {
                 event: '*',
                 schema: 'public',
                 table: 'votos'
-            }, function (payload) {
-                if (payload.eventType === 'INSERT') {
-                    audioDing.play().catch(function (e) { console.log('Audio autoplay prevent', e); });
-                    if (window._isTVMode) _playTVFanfare();
-                    var title = '🔔 Nueva Acta - Mesa ' + payload.new.junta_numero;
-                    var body = 'Se reportan ' + payload.new.cantidad_votos + ' votos desde ' + (payload.new.establecimiento || 'Recinto Desconocido');
-                    showToast(title + ': ' + payload.new.cantidad_votos + ' votos!', 'success');
-                    sendPushNotification(title, { body: body, icon: 'https://cdn-icons-png.flaticon.com/512/190/190411.png' });
-                }
-                if (currentView === 'base') renderDashboard();
-                if (currentView === 'admin') renderAdminDashboard();
-                if (window._isTVMode) window._refreshTV();
+            }, function () {
+                scheduleLiveSync('votos');
             })
             .subscribe();
+        _rtChannels.push(chVotos);
 
-        // Canal en tiempo real para Alertas SOS
-        supabase.channel('alertas-live')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'alertas' }, async function (payload) {
-                if (payload.eventType === 'INSERT') {
-                    var a = payload.new;
-                    audioSiren.loop = true;
-                    audioSiren.play().catch(function (e) { console.log('Siren prevent', e); });
-                    document.getElementById('sos-alert-text').textContent = 'Recinto: ' + a.establecimiento;
-                    document.getElementById('sos-alert-banner').style.display = 'block';
-                    sendPushNotification('🚨 ALERTA SOS 🚨', { body: a.establecimiento + ': ' + a.mensaje, icon: 'https://cdn-icons-png.flaticon.com/512/564/564276.png' });
-                }
-                // Actualizar panel de alertas Y refrescar mapa inmediatamente
-                await fetchAlertasActivas();
-                refreshSOSMap();
-                if (window._isTVMode) window._refreshTV();
+        // 3. Canal Postgres Changes para Alertas SOS
+        var chAlertas = supabase.channel('alertas-live')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'alertas' }, function () {
+                scheduleLiveSync('alertas');
             })
             .subscribe();
+        _rtChannels.push(chAlertas);
 
-        // Canal en tiempo real para Asistencias (ubicaciones iniciales)
-        supabase.channel('asistencias-live')
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'asistencias' }, async function (payload) {
-                // Obtener el username del usuario que reportó asistencia
-                var usrRes = await supabase.from('usuarios').select('username').eq('id', payload.new.user_id).single();
-                var username = usrRes.data ? usrRes.data.username : 'Desconocido';
-                showToast('📍 ' + username + ' se instaló en: ' + (payload.new.establecimiento || 'un recinto'), 'success');
-                // Actualizar el mapa en todos los paneles abiertos
-                refreshAttendanceMap();
+        // 4. Canal Postgres Changes para Asistencias
+        var chAsist = supabase.channel('asistencias-live')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'asistencias' }, function () {
+                scheduleLiveSync('asistencias');
             })
             .subscribe();
+        _rtChannels.push(chAsist);
 
-        // Canal en tiempo real para chat
-        supabase.channel('chat-live')
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mensajes' }, async function (payload) {
-                // Obtenemos el nombre del usuario
-                var usrRes = await supabase.from('usuarios').select('username').eq('id', payload.new.user_id).single();
-                var msgWithUser = Object.assign({}, payload.new);
-                msgWithUser.usuarios = { username: usrRes.data ? usrRes.data.username : 'Usuario' };
-
-                if (window._appendChatMessage) {
-                    window._appendChatMessage(msgWithUser);
-                }
-
-                // Mostrar notificación si el chat está cerrado o en background
-                var panel = document.getElementById('chat-panel');
-                if (panel && !panel.classList.contains('active')) {
-                    var fab = document.getElementById('chat-fab');
-                    if (fab) fab.classList.add('has-unread');
-                    audioDing.play().catch(function (e) { });
-                    sendPushNotification('💬 Mensaje War Room', { body: msgWithUser.usuarios.username + ': ' + payload.new.mensaje, icon: 'https://cdn-icons-png.flaticon.com/512/1041/1041916.png' });
-                } else if (document.hidden) {
-                    sendPushNotification('💬 Mensaje War Room', { body: msgWithUser.usuarios.username + ': ' + payload.new.mensaje, icon: 'https://cdn-icons-png.flaticon.com/512/1041/1041916.png' });
-                }
+        // 5. Canal Postgres Changes para Chat
+        var chChat = supabase.channel('chat-live')
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mensajes' }, function () {
+                scheduleLiveSync('chat');
             })
             .subscribe();
+        _rtChannels.push(chChat);
+    }
+
+    function startLivePolling() {
+        if (_livePollInterval) clearInterval(_livePollInterval);
+        // Respaldo automático cada 4 segundos (solo actualiza el DOM si detecta cambios reales)
+        _livePollInterval = setInterval(function () {
+            if (document.hidden || !navigator.onLine) return;
+            if (window._isTVMode || currentView === 'admin' || currentView === 'base') {
+                runLiveSync('poll');
+            }
+        }, 4000);
+
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) runLiveSync('focus');
+        });
+        window.addEventListener('focus', function () {
+            runLiveSync('focus');
+        });
     }
 
     try {
@@ -168,11 +341,6 @@ document.addEventListener('DOMContentLoaded', function () {
             if (parsed && parsed.role) {
                 currentUser = parsed;
                 navigate(parsed.role);
-                // Pequeño delay para asegurar que el DOM está activo antes de cargar datos
-                setTimeout(function () {
-                    if (parsed.role === 'admin') renderAdminDashboard();
-                    if (parsed.role === 'base') renderDashboard();
-                }, 100);
             } else {
                 localStorage.removeItem('appUser');
             }
@@ -181,42 +349,9 @@ document.addEventListener('DOMContentLoaded', function () {
         localStorage.removeItem('appUser');
     }
 
-    window.fetchAlertasActivas = async function () {
-        var panel = document.getElementById('panel-alertas-base');
-        var lista = document.getElementById('lista-alertas-base');
-        if (!panel || !lista) return;
-
-        try {
-            var res = await supabase.from('alertas').select('*, usuarios(username)').eq('resuelta', false).order('created_at', { ascending: false });
-            if (res.error) throw res.error;
-            var data = res.data || [];
-
-            if (data.length === 0) {
-                panel.style.display = 'none';
-                lista.innerHTML = '';
-            } else {
-                panel.style.display = 'block';
-                var html = '';
-                data.forEach(function (a) {
-                    var user = a.usuarios ? a.usuarios.username : 'Desconocido';
-                    var h = new Date(a.created_at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
-                    html += `
-                        <div style="background:rgba(255,255,255,0.8); padding:12px; border-radius:8px; border-left:4px solid var(--danger);">
-                            <div style="font-weight:bold; color:var(--danger); font-size:1rem;">📌 ${a.establecimiento}</div>
-                            <div style="font-size:0.85rem; color:var(--text); margin-top:4px;">💬 ${a.mensaje}</div>
-                            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">👤 ${user} &bull; ⏱️ ${h}</div>
-                        </div>
-                    `;
-                });
-                lista.innerHTML = html;
-            }
-        } catch (e) {
-            console.error('Error fetching alertas:', e);
-        }
-    };
-
-    // Activar Realtime siempre (para cualquier rol logueado)
+    // Activar Realtime + Broadcast + Polling inteligente siempre
     setupRealtime();
+    startLivePolling();
     fetchAlertasActivas(); // Primera carga de alertas
 
 
@@ -471,6 +606,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
             showToast('Usuario "' + username + '" creado exitosamente');
             e.target.reset();
+            notifyLiveUpdate('usuarios');
+            fetchAdminData(true);
         } catch (err) {
             console.error('Error creando usuario:', err);
             showToast('Error: ' + err.message, 'error');
@@ -512,7 +649,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 longitud: loc.lon
             }]);
             if (ins.error) throw ins.error;
-            showToast('🚨 SOS Enviado con ubicación GPS. La sede ha sido notificada.', 'success');
+            notifyLiveUpdate('alertas');
+            showToast('Alerta SOS enviada. La sede ha sido notificada.', 'success');
         } catch (e) {
             showToast('Error al enviar SOS: ' + e.message, 'error');
         }
@@ -597,6 +735,7 @@ document.addEventListener('DOMContentLoaded', function () {
             };
             var ins = await supabase.from('asistencias').insert([payload]);
             if (ins.error) throw ins.error;
+            notifyLiveUpdate('asistencias');
             showToast('Instalación reportada con éxito — Ubicación actualizada', 'success');
             document.getElementById('asistencia-establecimiento').value = '';
             btn.textContent = 'Asistencia Confirmada';
@@ -659,6 +798,8 @@ document.addEventListener('DOMContentLoaded', function () {
         var crBlancos = parseInt(document.getElementById('cr-blancos').value) || 0;
         var crNulos = parseInt(document.getElementById('cr-nulos').value) || 0;
 
+        if (!parseInt(junta, 10) || parseInt(junta, 10) < 1) { showToast('Ingrese un número de junta válido.', 'error'); return; }
+        if (!total || total < 1) { showToast('Ingrese un total de sufragantes válido.', 'error'); return; }
         if (!fileInput.files.length) { showToast('Debes adjuntar la evidencia del acta.', 'error'); return; }
         if (!currentUser) { showToast('Tu sesión ha expirado', 'error'); logout(); return; }
 
@@ -764,10 +905,12 @@ document.addEventListener('DOMContentLoaded', function () {
             if (existingId) {
                 var upd = await supabase.from('votos').update(payload).eq('id', existingId);
                 if (upd.error) throw upd.error;
+                notifyLiveUpdate('votos', { junta: parseInt(junta) });
                 showToast('Resultados actualizados correctamente');
             } else {
                 var ins = await supabase.from('votos').insert([payload]);
                 if (ins.error) throw ins.error;
+                notifyLiveUpdate('votos', { junta: parseInt(junta) });
                 showToast('Resultados enviados correctamente');
             }
 
@@ -801,40 +944,50 @@ document.addEventListener('DOMContentLoaded', function () {
     // ================================================
     // DASHBOARD (EQUIPO BASE)
     // ================================================
-    async function fetchAlertasActivas() {
+    function renderAlertasUI(alertasList) {
         var pnlBase = document.getElementById('panel-alertas-base');
         var lstBase = document.getElementById('lista-alertas-base');
         var pnlAdmin = document.getElementById('panel-alertas-admin');
         var lstAdmin = document.getElementById('lista-alertas-admin');
 
-        var res = await supabase.from('alertas').select('*, usuarios(username)').eq('resuelta', false).order('created_at', { ascending: false });
-        window._activeAlerts = res.data || [];
+        window._activeAlerts = alertasList || [];
 
-        if (res.error || !res.data || res.data.length === 0) {
+        if (!alertasList || alertasList.length === 0) {
             if (pnlBase) pnlBase.style.display = 'none';
             if (pnlAdmin) pnlAdmin.style.display = 'none';
+            if (lstBase) lstBase.innerHTML = '';
+            if (lstAdmin) lstAdmin.innerHTML = '';
             return;
         }
 
         var htmlAlertas = '';
-        res.data.forEach(function (a) {
+        alertasList.forEach(function (a) {
             var d = new Date(a.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            htmlAlertas += '<div style="background: white; padding: 10px 15px; border-radius: 8px; border-left: 5px solid var(--danger); display: flex; justify-content: space-between; align-items: center;">' +
-                '<div><strong>' + a.establecimiento + '</strong> (' + d + ')<br><span style="color:var(--text-muted); font-size:0.9rem;">' + a.mensaje + '</span></div>' +
+            htmlAlertas += '<div style="background: var(--surface); padding: 10px 14px; border-radius: 4px; border: 1px solid var(--surface-border); border-left: 4px solid var(--danger); display: flex; justify-content: space-between; align-items: center; gap: 10px;">' +
+                '<div><strong>' + a.establecimiento + '</strong> <span style="color:var(--text-muted); font-size:0.8rem;">(' + d + ')</span><br><span style="color:var(--text-muted); font-size:0.86rem;">' + a.mensaje + '</span></div>' +
                 '<button class="btn btn-secondary btn-small" onclick="window._resolverAlerta(\'' + a.id + '\')">Marcar Resuelta</button>' +
                 '</div>';
         });
 
         if (pnlBase && lstBase) { pnlBase.style.display = 'block'; lstBase.innerHTML = htmlAlertas; }
         if (pnlAdmin && lstAdmin) { pnlAdmin.style.display = 'block'; lstAdmin.innerHTML = htmlAlertas; }
+    }
 
-        // Refrescar el mapa con las alertas actualizadas
+    async function fetchAlertasActivas() {
+        var res = await supabase.from('alertas').select('*, usuarios(username)').eq('resuelta', false).order('created_at', { ascending: false });
+        if (res.error) return;
+        var list = res.data || [];
+        checkNewAlertsAndNotify(list);
+        renderAlertasUI(list);
         refreshSOSMap();
     }
+    window.fetchAlertasActivas = fetchAlertasActivas;
 
     window._resolverAlerta = async function (id) {
         if (!confirm('¿Seguro que esta emergencia fue resuelta?')) return;
         await supabase.from('alertas').update({ resuelta: true }).eq('id', id);
+        notifyLiveUpdate('alertas');
+        _lastAlertasSig = null;
         fetchAlertasActivas();
     };
 
@@ -850,37 +1003,69 @@ document.addEventListener('DOMContentLoaded', function () {
         return html;
     }
 
-    async function fetchDashboardData() {
+    async function fetchDashboardData(silent) {
         var tbody = document.getElementById('registros-tbody');
-        if (tbody) tbody.innerHTML = getSkeletonTableRows(6);
+        if (!silent && tbody) tbody.innerHTML = getSkeletonTableRows(6);
 
         try {
-            var [res, asistRes] = await Promise.all([
+            var [res, asistRes, alertasRes] = await Promise.all([
                 supabase.from('votos').select('*, usuarios(username)').order('created_at', { ascending: false }),
-                supabase.from('asistencias').select('*, usuarios(username)').order('created_at', { ascending: false })
+                supabase.from('asistencias').select('*, usuarios(username)').order('created_at', { ascending: false }),
+                supabase.from('alertas').select('*, usuarios(username)').eq('resuelta', false).order('created_at', { ascending: false })
             ]);
             if (res.error) throw res.error;
-            baseData = res.data || [];
-            window._latestAsistencias = asistRes.data || [];
+            var newVotos = res.data || [];
+            var newAsist = (asistRes && asistRes.data) ? asistRes.data : [];
+            var newAlertas = (alertasRes && alertasRes.data) ? alertasRes.data : [];
 
-            // Search filter
-            var searchTerm = document.getElementById('base-search-votos') ? document.getElementById('base-search-votos').value.toLowerCase() : '';
-            if (searchTerm) {
-                baseFiltered = baseData.filter(function (r) {
-                    var text = ('Mesa ' + r.junta_numero + ' ' + (r.establecimiento || '') + ' ' + (r.observaciones || '')).toLowerCase();
-                    return text.includes(searchTerm);
-                });
-            } else {
-                baseFiltered = baseData.slice();
+            var vSig = computeVotosSig(newVotos);
+            var aSig = computeAsistSig(newAsist);
+            var alSig = computeAlertasSig(newAlertas);
+
+            var votosChanged = vSig !== _lastVotosSig;
+            var asistChanged = aSig !== _lastAsistSig;
+            var alertasChanged = alSig !== _lastAlertasSig;
+
+            checkNewVotesAndNotify(newVotos);
+            checkNewAlertsAndNotify(newAlertas);
+
+            if (silent && !votosChanged && !asistChanged && !alertasChanged) {
+                return;
             }
 
-            basePage = 1; // reset page on new fetch
-            updateBaseStats(baseData);
-            renderDashboardTable();
-            fetchAlertasActivas();
-            renderMap('map-base', baseData, window._activeAlerts || [], window._latestAsistencias);
+            _lastVotosSig = vSig;
+            _lastAsistSig = aSig;
+            _lastAlertasSig = alSig;
+
+            baseData = newVotos;
+            window._latestAsistencias = newAsist;
+
+            if (votosChanged || !silent) {
+                var searchTerm = document.getElementById('base-search-votos') ? document.getElementById('base-search-votos').value.toLowerCase() : '';
+                if (searchTerm) {
+                    baseFiltered = baseData.filter(function (r) {
+                        var text = ('Mesa ' + r.junta_numero + ' ' + (r.establecimiento || '') + ' ' + (r.observaciones || '')).toLowerCase();
+                        return text.includes(searchTerm);
+                    });
+                } else {
+                    baseFiltered = baseData.slice();
+                }
+
+                if (!silent) basePage = 1;
+                updateBaseStats(baseData);
+                renderDashboardTable();
+                updateTicker(baseData);
+            }
+
+            if (alertasChanged || !silent) {
+                renderAlertasUI(newAlertas);
+            }
+
+            if (votosChanged || asistChanged || alertasChanged || !silent) {
+                renderMap('map-base', baseData, window._activeAlerts || [], window._latestAsistencias, !!silent);
+            }
         } catch (err) {
-            if (tbody) tbody.innerHTML = '<tr><td colspan="5" style="color:red;text-align:center;">Error: ' + err.message + '</td></tr>';
+            if (!silent && tbody) tbody.innerHTML = '<tr><td colspan="5" style="color:red;text-align:center;">Error: ' + err.message + '</td></tr>';
         }
     }
 
@@ -1320,12 +1505,18 @@ document.addEventListener('DOMContentLoaded', function () {
     function animateNumber(id, end) {
         var obj = document.getElementById(id);
         if (!obj) return;
-        var dur = 1000, ts = null;
+        var start = parseInt((obj.textContent || '0').replace(/\D/g, ''), 10) || 0;
+        if (start === end) {
+            obj.textContent = end.toLocaleString();
+            return;
+        }
+        var dur = 600, ts = null;
         var step = function (t) {
             if (!ts) ts = t;
             var p = Math.min((t - ts) / dur, 1);
-            obj.innerHTML = Math.floor((1 - Math.pow(1 - p, 4)) * end);
-            if (p < 1) window.requestAnimationFrame(step); else obj.innerHTML = end;
+            var val = Math.round(start + (end - start) * (1 - Math.pow(1 - p, 3)));
+            obj.textContent = val.toLocaleString();
+            if (p < 1) window.requestAnimationFrame(step); else obj.textContent = end.toLocaleString();
         };
         window.requestAnimationFrame(step);
     }
@@ -1612,50 +1803,77 @@ document.addEventListener('DOMContentLoaded', function () {
         updatePagination('admin-votos', adminVotosPage, totalPages);
     }
 
-    // Listener de búsqueda admin
-    document.addEventListener('DOMContentLoaded', function () {
-        var adminSearch = document.getElementById('admin-search-votos');
-        if (adminSearch) {
-            adminSearch.addEventListener('input', function () {
-                var term = this.value.toLowerCase();
-                adminVotosFiltered = adminVotosData.filter(function (r) {
-                    var uName = (r.usuarios && r.usuarios.username) ? r.usuarios.username : '';
-                    var text = ('Mesa ' + r.junta_numero + ' ' + (r.genero || '') + ' ' + (r.establecimiento || '') + ' ' + (r.observaciones || '') + ' ' + uName).toLowerCase();
-                    return text.includes(term);
-                });
-                adminVotosPage = 1;
-                renderAdminDashboardTable();
+    // Listener de búsqueda admin (vinculado directamente)
+    var adminSearch = document.getElementById('admin-search-votos');
+    if (adminSearch) {
+        adminSearch.addEventListener('input', function () {
+            var term = this.value.toLowerCase();
+            adminVotosFiltered = adminVotosData.filter(function (r) {
+                var uName = (r.usuarios && r.usuarios.username) ? r.usuarios.username : '';
+                var text = ('Mesa ' + r.junta_numero + ' ' + (r.genero || '') + ' ' + (r.establecimiento || '') + ' ' + (r.observaciones || '') + ' ' + uName).toLowerCase();
+                return text.includes(term);
             });
-        }
-    });
+            adminVotosPage = 1;
+            renderAdminDashboardTable();
+        });
+    }
 
     window._clearFilter = function () {
         globalAdminFilter = null;
+        _lastVotosSig = null;
         document.getElementById('btn-clear-filter').style.display = 'none';
         renderAdminDashboard();
     };
 
     window._setFilter = function (est) {
         globalAdminFilter = est;
+        _lastVotosSig = null;
         document.getElementById('btn-clear-filter').style.display = 'inline-block';
         renderAdminDashboard();
     };
 
-    async function fetchAdminData() {
+    async function fetchAdminData(silent) {
         var usersTbody = document.getElementById('users-tbody');
-        if (usersTbody) usersTbody.innerHTML = getSkeletonTableRows(3);
+        if (!silent && usersTbody) usersTbody.innerHTML = getSkeletonTableRows(3);
 
         try {
-            var [votosRes, usersRes, asistRes] = await Promise.all([
+            var [votosRes, usersRes, asistRes, alertasRes] = await Promise.all([
                 supabase.from('votos').select('*, usuarios(username)').order('created_at', { ascending: false }),
                 supabase.from('usuarios').select('*').order('created_at', { ascending: false }),
-                supabase.from('asistencias').select('*, usuarios(username)').order('created_at', { ascending: false })
+                supabase.from('asistencias').select('*, usuarios(username)').order('created_at', { ascending: false }),
+                supabase.from('alertas').select('*, usuarios(username)').eq('resuelta', false).order('created_at', { ascending: false })
             ]);
-            window._latestAsistencias = (asistRes && asistRes.data) ? asistRes.data : [];
+            var newVotos = (!votosRes.error && votosRes.data) ? votosRes.data : [];
+            var newUsers = (!usersRes.error && usersRes.data) ? usersRes.data : [];
+            var newAsist = (asistRes && asistRes.data) ? asistRes.data : [];
+            var newAlertas = (alertasRes && alertasRes.data) ? alertasRes.data : [];
 
-            // Stats
-            if (!votosRes.error) {
-                var dataToRender = votosRes.data;
+            var vSig = computeVotosSig(newVotos) + '|f:' + (globalAdminFilter || '');
+            var uSig = computeUsersSig(newUsers);
+            var aSig = computeAsistSig(newAsist);
+            var alSig = computeAlertasSig(newAlertas);
+
+            var votosChanged = vSig !== _lastVotosSig;
+            var usersChanged = uSig !== _lastUsersSig;
+            var asistChanged = aSig !== _lastAsistSig;
+            var alertasChanged = alSig !== _lastAlertasSig;
+
+            if (!votosRes.error) checkNewVotesAndNotify(newVotos);
+            checkNewAlertsAndNotify(newAlertas);
+
+            if (silent && !votosChanged && !usersChanged && !asistChanged && !alertasChanged) {
+                return;
+            }
+
+            _lastVotosSig = vSig;
+            _lastUsersSig = uSig;
+            _lastAsistSig = aSig;
+            _lastAlertasSig = alSig;
+            window._latestAsistencias = newAsist;
+
+            // Stats & Charts
+            if (!votosRes.error && (votosChanged || !silent)) {
+                var dataToRender = newVotos;
                 if (globalAdminFilter) {
                     dataToRender = dataToRender.filter(function (r) { return r.establecimiento === globalAdminFilter; });
                 }
@@ -1682,7 +1900,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
 
                 // Table setup
-                adminVotosData = votosRes.data;
+                adminVotosData = newVotos;
                 var searchTerm = document.getElementById('admin-search-votos') ? document.getElementById('admin-search-votos').value.toLowerCase() : '';
                 if (searchTerm) {
                     adminVotosFiltered = adminVotosData.filter(function (r) {
@@ -1700,30 +1918,36 @@ document.addEventListener('DOMContentLoaded', function () {
                 var chartData = dataToRender.slice().sort(function (a, b) { return a.junta_numero - b.junta_numero; });
                 renderAdminChart(chartData);
                 renderDistChart(dataToRender);
-                renderTrendChart(votosRes.data);
+                renderTrendChart(newVotos);
 
                 // El ranking siempre usa todos los datos para no desaparecer
-                renderRanking(votosRes.data);
-                updateTicker(votosRes.data);
-                fetchAlertasActivas();
-                renderMap('map-admin', votosRes.data, window._activeAlerts || [], window._latestAsistencias || []);
+                renderRanking(newVotos);
+                updateTicker(newVotos);
             }
 
-            if (!usersRes.error) {
-                document.getElementById('admin-total-usuarios').textContent = usersRes.data.length;
-                usersData = usersRes.data;
+            if (alertasChanged || !silent) {
+                renderAlertasUI(newAlertas);
+            }
 
-                var searchTerm = document.getElementById('admin-search-users') ? document.getElementById('admin-search-users').value.toLowerCase() : '';
-                if (searchTerm) {
+            if (!votosRes.error && (votosChanged || asistChanged || alertasChanged || !silent)) {
+                renderMap('map-admin', newVotos, window._activeAlerts || [], window._latestAsistencias || [], !!silent);
+            }
+
+            if (!usersRes.error && (usersChanged || !silent)) {
+                document.getElementById('admin-total-usuarios').textContent = newUsers.length;
+                usersData = newUsers;
+
+                var searchTermU = document.getElementById('admin-search-users') ? document.getElementById('admin-search-users').value.toLowerCase() : '';
+                if (searchTermU) {
                     usersFiltered = usersData.filter(function (u) {
                         var text = (u.username + ' ' + u.role).toLowerCase();
-                        return text.includes(searchTerm);
+                        return text.includes(searchTermU);
                     });
                 } else {
                     usersFiltered = usersData.slice();
                 }
 
-                usersPage = 1;
+                if (!silent) usersPage = 1;
                 renderUsersTable();
             }
         } catch (e) {
@@ -1977,14 +2201,16 @@ document.addEventListener('DOMContentLoaded', function () {
             var res = await supabase.from('usuarios').delete().eq('id', userId);
             if (res.error) throw res.error;
             showToast('Usuario "' + username + '" eliminado');
-            fetchAdminData(); // Refresh
+            notifyLiveUpdate('usuarios');
+            _lastUsersSig = null;
+            fetchAdminData(true); // Refresh
         } catch (e) {
             showToast('Error al eliminar: ' + e.message, 'error');
         }
     }
 
     window._deleteUser = deleteUser;
-    window._reloadUsers = fetchAdminData;
+    window._reloadUsers = function () { _lastUsersSig = null; fetchAdminData(false); };
 
     window._clearData = async function () {
         if (!confirm('¿Estás seguro de que quieres eliminar TODOS los datos (votos, actas, alertas, chat)? Los usuarios NO se borrarán. Esta acción no se puede deshacer.')) return;
@@ -1997,10 +2223,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (res.error) throw res.error;
 
+            _lastVotosSig = null; _lastAsistSig = null; _lastAlertasSig = null;
+            _knownVoteIds = {}; _knownAlertIds = {}; _knownChatIds = {};
+            notifyLiveUpdate('all');
             showToast('Datos limpiados correctamente', 'success');
 
             // Recargar datos
-            fetchAdminData();
+            fetchAdminData(false);
         } catch (e) {
             showToast('Error al limpiar datos: ' + e.message, 'error');
             console.error(e);
@@ -2360,7 +2589,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     window._refreshSOSMap = refreshSOSMap;
 
-    function renderMap(mapId, records, alerts, asistencias) {
+    function renderMap(mapId, records, alerts, asistencias, preserveView) {
         if (!document.getElementById(mapId)) return;
         if (typeof L === 'undefined') return;
 
@@ -2489,7 +2718,10 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
 
-        if (bounds.length > 0) maps[mapId].fitBounds(bounds, { padding: [20, 20], maxZoom: 15 });
+        if (bounds.length > 0 && (!preserveView || !maps[mapId]._hasFitBounds)) {
+            maps[mapId].fitBounds(bounds, { padding: [20, 20], maxZoom: 15 });
+            maps[mapId]._hasFitBounds = true;
+        }
     }
 
 
@@ -2560,12 +2792,14 @@ document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('.view').forEach(function (el) { el.classList.remove('active'); });
         document.getElementById('view-tv').style.display = 'flex';
         window._isTVMode = true;
+        _lastTVVotosSig = null;
+        _lastTVAlertasSig = null;
         // Iniciar reloj
         window._tvClockInterval = setInterval(function () {
             var clock = document.getElementById('tv-clock');
             if (clock) clock.textContent = new Date().toLocaleString('es-EC', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
         }, 1000);
-        window._refreshTV();
+        window._refreshTV(false);
     };
 
     window._closeTVMode = function () {
@@ -2580,11 +2814,28 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     };
 
-    window._refreshTV = async function () {
+    window._refreshTV = async function (silent) {
         if (!window._isTVMode) return;
-        var res = await supabase.from('votos').select('*, usuarios(username)').order('created_at', { ascending: false });
+        var [res, resAlertas] = await Promise.all([
+            supabase.from('votos').select('*, usuarios(username)').order('created_at', { ascending: false }),
+            supabase.from('alertas').select('*, usuarios(username)').eq('resuelta', false).order('created_at', { ascending: false })
+        ]);
         if (res.error) return;
-        var data = res.data;
+        var data = res.data || [];
+        var alertas = (resAlertas && resAlertas.data) ? resAlertas.data : [];
+
+        var tvVSig = computeVotosSig(data);
+        var tvAlSig = computeAlertasSig(alertas);
+        var votosChanged = tvVSig !== _lastTVVotosSig;
+        var alertasChanged = tvAlSig !== _lastTVAlertasSig;
+
+        checkNewVotesAndNotify(data);
+        checkNewAlertsAndNotify(alertas);
+
+        if (silent && !votosChanged && !alertasChanged) return;
+
+        _lastTVVotosSig = tvVSig;
+        _lastTVAlertasSig = tvAlSig;
 
         var totalVotos = data.reduce(function (s, r) { return s + r.cantidad_votos; }, 0);
         var totalBlancos = data.reduce(function (s, r) { return s + (r.votos_blancos || 0); }, 0);
@@ -2669,12 +2920,10 @@ document.addEventListener('DOMContentLoaded', function () {
             topMesas.innerHTML = topHTML || '<div style="text-align:center; color:#334155; padding:20px; font-size:0.8rem;">Sin datos aún...</div>';
         }
 
-        // Alertas SOS
+        // Alertas SOS (ya obtenidas arriba en paralelo)
         var alertasFeed = document.getElementById('tv-alertas-feed');
         if (alertasFeed) {
-            var resAlertas = await supabase.from('alertas').select('*, usuarios(username)').eq('resuelta', false).order('created_at', { ascending: false });
-            var alertas = resAlertas.data || [];
-            var labelHTML = '<div style="font-size:0.6rem; color:#f87171; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; font-weight:700;">🚨 ALERTAS SOS (' + alertas.length + ')</div>';
+            var labelHTML = '<div style="font-size:0.65rem; color:#f87171; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; font-weight:700;">ALERTAS SOS (' + alertas.length + ')</div>';
             if (alertas.length === 0) {
                 alertasFeed.innerHTML = labelHTML + '<div style="text-align:center; color:#334155; font-size:0.75rem; padding:8px;">Sin alertas activas ✓</div>';
             } else {
@@ -2753,13 +3002,48 @@ document.addEventListener('DOMContentLoaded', function () {
         if (res.error) return console.error('Error chat:', res.error);
         var container = document.getElementById('chat-messages');
         container.innerHTML = '';
-        res.data.forEach(appendChatMessage);
+        _knownChatIds = {};
+        (res.data || []).forEach(appendChatMessage);
         container.scrollTop = container.scrollHeight;
+    }
+
+    async function syncChatMessagesSilent() {
+        if (!currentUser) return;
+        var res = await supabase.from('mensajes').select('*, usuarios(username)').order('created_at', { ascending: true }).limit(50);
+        if (res.error || !res.data) return;
+        var hasNew = false;
+        var lastNew = null;
+        res.data.forEach(function (m) {
+            if (m.id != null && !_knownChatIds[String(m.id)]) {
+                appendChatMessage(m);
+                if (m.user_id !== currentUser.id) {
+                    hasNew = true;
+                    lastNew = m;
+                }
+            }
+        });
+        if (hasNew && lastNew) {
+            var panel = document.getElementById('chat-panel');
+            var uname = lastNew.usuarios ? lastNew.usuarios.username : 'Usuario';
+            if (panel && !panel.classList.contains('active')) {
+                var fab = document.getElementById('chat-fab');
+                if (fab) fab.classList.add('has-unread');
+                audioDing.play().catch(function () { });
+                sendPushNotification('Nuevo mensaje', { body: uname + ': ' + lastNew.mensaje, icon: 'https://cdn-icons-png.flaticon.com/512/1041/1041916.png' });
+            } else if (document.hidden) {
+                sendPushNotification('Nuevo mensaje', { body: uname + ': ' + lastNew.mensaje, icon: 'https://cdn-icons-png.flaticon.com/512/1041/1041916.png' });
+            }
+        }
     }
 
     window._appendChatMessage = appendChatMessage;
     function appendChatMessage(msg) {
+        if (msg.id != null) {
+            if (_knownChatIds[String(msg.id)]) return;
+            _knownChatIds[String(msg.id)] = true;
+        }
         var container = document.getElementById('chat-messages');
+        if (!container) return;
         var isMine = currentUser && msg.user_id === currentUser.id;
         var div = document.createElement('div');
         div.className = 'chat-msg ' + (isMine ? 'mine' : 'others');
@@ -2785,8 +3069,10 @@ document.addEventListener('DOMContentLoaded', function () {
             var res = await supabase.from('mensajes').insert([{
                 user_id: currentUser.id,
                 mensaje: text
-            }]);
+            }]).select('*, usuarios(username)').single();
             if (res.error) throw res.error;
+            if (res.data) appendChatMessage(res.data);
+            notifyLiveUpdate('chat');
         } catch (e) {
             showToast('Error enviando mensaje: ' + e.message, 'error');
             input.value = text;
@@ -2804,11 +3090,14 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     window.addEventListener('online', async function () {
-        showToast('📶 Conexión restaurada. Sincronizando datos pendientes...', 'success');
+        setupRealtime();
+        runLiveSync('online');
         var queue = JSON.parse(localStorage.getItem('offlineVotesQueue') || '[]');
         if (queue.length === 0) return;
 
+        showToast('Conexión restaurada. Sincronizando datos pendientes...', 'success');
         var failedQueue = [];
+        var syncedCount = 0;
         for (var i = 0; i < queue.length; i++) {
             var q = queue[i];
             try {
@@ -2822,14 +3111,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 var res = await supabase.from('votos').insert([payload]);
                 if (res.error) throw res.error;
+                syncedCount++;
             } catch (e) {
                 console.error('Error sync offline:', e);
                 failedQueue.push(q);
             }
         }
         localStorage.setItem('offlineVotesQueue', JSON.stringify(failedQueue));
-        if (failedQueue.length === 0) showToast('✅ Todos los votos offline han sido sincronizados.');
-        else showToast('⚠️ Algunos votos no se pudieron subir. Se reintentará.', 'error');
+        if (syncedCount > 0) notifyLiveUpdate('votos');
+        if (failedQueue.length === 0) showToast('Todos los votos pendientes han sido sincronizados.');
+        else showToast('Algunos votos no se pudieron subir. Se reintentará.', 'error');
     });
 
     // ================================================
@@ -2846,6 +3137,12 @@ document.addEventListener('DOMContentLoaded', function () {
     if (cuForm) cuForm.addEventListener('submit', adminCreateUser);
     var mForm = document.getElementById('form-mesa');
     if (mForm) mForm.addEventListener('submit', submitVote);
+    document.querySelectorAll('input[inputmode="numeric"]').forEach(function (inp) {
+        inp.addEventListener('input', function () {
+            var clean = this.value.replace(/\D/g, '');
+            if (this.value !== clean) this.value = clean;
+        });
+    });
     var fInput = document.getElementById('evidencia-archivo');
     if (fInput) {
         fInput.addEventListener('change', function (e) {
