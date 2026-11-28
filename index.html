@@ -413,7 +413,7 @@
                 <div class="step-header">
                     <h3 class="section-title" style="color: var(--text); margin:0 !important;"><span class="step-badge">Paso 2</span>Registro de Resultados</h3>
                 </div>
-                <form id="form-mesa">
+                <form id="form-mesa" novalidate>
                     <!-- Info de la Mesa -->
                     <div class="form-group">
                         <label for="establecimiento-mesa">Establecimiento de Votación</label>
@@ -621,7 +621,9 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="btn btn-primary btn-block" style="font-size: 0.95rem; padding: 13px; text-transform: uppercase; letter-spacing: 0.6px;">
+                    <div id="mesa-submit-error" style="display:none; background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; padding:10px 14px; border-radius:4px; font-size:0.84rem; font-weight:600; margin-bottom:12px;"></div>
+
+                    <button type="submit" id="btn-submit-mesa" class="btn btn-primary btn-block" style="font-size: 0.95rem; padding: 13px; text-transform: uppercase; letter-spacing: 0.6px;">
                         Enviar Resultados
                     </button>
                 </form>
@@ -1106,7 +1108,7 @@
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <!-- Supabase SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js.js?v=11"></script>
+    <script src="js.js?v=12"></script>
 
     <script>
         if ('serviceWorker' in navigator) {

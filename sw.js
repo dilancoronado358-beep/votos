@@ -1,4 +1,4 @@
-const CACHE_NAME = 'votos-cne-v11';
+const CACHE_NAME = 'votos-cne-v12';
 const ASSETS_TO_CACHE = [
   './index.html',
   './style.css',

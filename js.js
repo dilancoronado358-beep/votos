@@ -668,31 +668,59 @@ document.addEventListener('DOMContentLoaded', function () {
     // ================================================
     // GPS & SOS
     // ================================================
-    function getLocation() {
+    var _lastKnownLoc = null;
+
+    function getLocation(maxWaitMs) {
+        var hardTimeout = maxWaitMs || 15000;
         return new Promise(function (resolve) {
-            if (!navigator.geolocation) return resolve({ lat: null, lon: null, error: 'unsupported' });
-            // Primer intento con alta precisión (GPS)
+            if (!navigator.geolocation) {
+                return resolve(_lastKnownLoc ? { lat: _lastKnownLoc.lat, lon: _lastKnownLoc.lon, error: null } : { lat: null, lon: null, error: 'unsupported' });
+            }
+            var settled = false;
+            function done(res) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(safetyTimer);
+                if (res && res.lat !== null && res.lon !== null) {
+                    _lastKnownLoc = { lat: res.lat, lon: res.lon };
+                }
+                resolve(res);
+            }
+            // Seguro duro para que nunca se quede colgado si el navegador/SO no responde
+            var safetyTimer = setTimeout(function () {
+                if (_lastKnownLoc) {
+                    done({ lat: _lastKnownLoc.lat, lon: _lastKnownLoc.lon, error: null });
+                } else {
+                    done({ lat: null, lon: null, error: 3 });
+                }
+            }, hardTimeout);
+
+            var primaryTimeout = Math.min(8000, Math.max(2500, Math.floor(hardTimeout * 0.6)));
+            var fallbackTimeout = Math.max(2000, hardTimeout - primaryTimeout);
+
             navigator.geolocation.getCurrentPosition(
                 function (pos) {
-                    resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude, error: null });
+                    done({ lat: pos.coords.latitude, lon: pos.coords.longitude, error: null });
                 },
                 function (err1) {
-                    // Si el usuario denegó el permiso, no reintentar
                     if (err1 && err1.code === 1) {
-                        return resolve({ lat: null, lon: null, error: 1 });
+                        return done({ lat: null, lon: null, error: 1 });
                     }
-                    // Respaldo con ubicación aproximada de red/Wi-Fi (útil en interiores o PC)
                     navigator.geolocation.getCurrentPosition(
                         function (pos2) {
-                            resolve({ lat: pos2.coords.latitude, lon: pos2.coords.longitude, error: null });
+                            done({ lat: pos2.coords.latitude, lon: pos2.coords.longitude, error: null });
                         },
                         function (err2) {
-                            resolve({ lat: null, lon: null, error: err2 ? err2.code : (err1 ? err1.code : 'unknown') });
+                            if (_lastKnownLoc) {
+                                done({ lat: _lastKnownLoc.lat, lon: _lastKnownLoc.lon, error: null });
+                            } else {
+                                done({ lat: null, lon: null, error: err2 ? err2.code : (err1 ? err1.code : 'unknown') });
+                            }
                         },
-                        { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+                        { enableHighAccuracy: false, timeout: fallbackTimeout, maximumAge: 60000 }
                     );
                 },
-                { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+                { enableHighAccuracy: true, timeout: primaryTimeout, maximumAge: 30000 }
             );
         });
     }
@@ -726,55 +754,77 @@ document.addEventListener('DOMContentLoaded', function () {
     // SUBIR Y COMPRIMIR ARCHIVO
     // ================================================
     async function compressImage(file) {
-        if (!file.type.match(/image.*/)) return file; // Si es PDF no comprimir
+        if (!file || !file.type || !file.type.match(/^image\//)) return file; // Si es PDF o no es imagen, no comprimir
         return new Promise(function (resolve) {
-            var reader = new FileReader();
-            reader.onload = function (e) {
-                var img = new Image();
-                img.onload = function () {
-                    var canvas = document.createElement('canvas');
-                    var ctx = canvas.getContext('2d');
-                    var MAX_WIDTH = 1200;
-                    var MAX_HEIGHT = 1200;
-                    var width = img.width;
-                    var height = img.height;
+            var settled = false;
+            function finish(out) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                resolve(out || file);
+            }
+            var timer = setTimeout(function () { finish(file); }, 10000);
 
-                    if (width > height && width > MAX_WIDTH) {
-                        height *= MAX_WIDTH / width;
-                        width = MAX_WIDTH;
-                    } else if (height > MAX_HEIGHT) {
-                        width *= MAX_HEIGHT / height;
-                        height = MAX_HEIGHT;
-                    }
+            try {
+                var reader = new FileReader();
+                reader.onerror = function () { finish(file); };
+                reader.onload = function (e) {
+                    var img = new Image();
+                    img.onerror = function () { finish(file); };
+                    img.onload = function () {
+                        try {
+                            var canvas = document.createElement('canvas');
+                            var ctx = canvas.getContext('2d');
+                            var MAX_WIDTH = 1200;
+                            var MAX_HEIGHT = 1200;
+                            var width = img.width;
+                            var height = img.height;
 
-                    canvas.width = width;
-                    canvas.height = height;
-                    ctx.drawImage(img, 0, 0, width, height);
-                    canvas.toBlob(function (blob) {
-                        resolve(new File([blob], file.name, { type: 'image/jpeg', lastModified: Date.now() }));
-                    }, 'image/jpeg', 0.8); // 80% calidad
+                            if (width > height && width > MAX_WIDTH) {
+                                height *= MAX_WIDTH / width;
+                                width = MAX_WIDTH;
+                            } else if (height > MAX_HEIGHT) {
+                                width *= MAX_HEIGHT / height;
+                                height = MAX_HEIGHT;
+                            }
+
+                            canvas.width = Math.max(1, Math.round(width));
+                            canvas.height = Math.max(1, Math.round(height));
+                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                            canvas.toBlob(function (blob) {
+                                if (!blob) return finish(file);
+                                var baseName = (file.name || 'acta').replace(/\.[^.]+$/, '') + '.jpg';
+                                finish(new File([blob], baseName, { type: 'image/jpeg', lastModified: Date.now() }));
+                            }, 'image/jpeg', 0.8);
+                        } catch (errCanvas) {
+                            finish(file);
+                        }
+                    };
+                    img.src = e.target.result;
                 };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
+                reader.readAsDataURL(file);
+            } catch (errReader) {
+                finish(file);
+            }
         });
     }
 
     function fileToBase64(file) {
-        return new Promise(function (resolve) {
+        return new Promise(function (resolve, reject) {
             var reader = new FileReader();
             reader.onloadend = function () { resolve(reader.result); };
+            reader.onerror = function () { reject(new Error('No se pudo leer el archivo adjunto.')); };
             reader.readAsDataURL(file);
         });
     }
 
-    async function uploadFile(file) {
-        var compressedFile = await compressImage(file);
-        var isCompressed = compressedFile !== file;
-        var fileExt = isCompressed ? 'jpg' : file.name.split('.').pop();
+    async function uploadFile(file, alreadyCompressed) {
+        var finalFile = alreadyCompressed ? file : await compressImage(file);
+        var rawExt = (finalFile.name && finalFile.name.indexOf('.') !== -1) ? finalFile.name.split('.').pop().toLowerCase() : 'jpg';
+        var fileExt = rawExt.replace(/[^a-z0-9]/g, '') || 'jpg';
         var fileName = Math.random().toString(36).substring(2) + '-' + Date.now() + '.' + fileExt;
         var filePath = 'actas/' + fileName;
-        var up = await supabase.storage.from('evidencias').upload(filePath, compressedFile);
+        var up = await supabase.storage.from('evidencias').upload(filePath, finalFile);
         if (up.error) throw up.error;
         var pub = supabase.storage.from('evidencias').getPublicUrl(filePath);
         return pub.data.publicUrl;
@@ -852,75 +902,112 @@ document.addEventListener('DOMContentLoaded', function () {
     // ================================================
     // ENVIAR VOTO
     // ================================================
+    function showMesaSubmitError(msg, focusEl) {
+        var box = document.getElementById('mesa-submit-error');
+        if (box) {
+            box.textContent = msg;
+            box.style.display = 'block';
+        }
+        showToast(msg, 'error');
+        if (focusEl && typeof focusEl.scrollIntoView === 'function') {
+            focusEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (typeof focusEl.focus === 'function') focusEl.focus();
+        }
+    }
+
+    function clearMesaSubmitError() {
+        var box = document.getElementById('mesa-submit-error');
+        if (box) {
+            box.textContent = '';
+            box.style.display = 'none';
+        }
+    }
+
     async function submitVote(e) {
         e.preventDefault();
-        var establecimiento = document.getElementById('establecimiento-mesa').value.trim();
-        var junta = document.getElementById('numero-junta').value;
-        var genero = document.getElementById('genero-junta').value;
-        var votos = parseInt(document.getElementById('cantidad-votos').value) || 0;
-        var blancos = parseInt(document.getElementById('votos-blancos').value) || 0;
-        var nulos = parseInt(document.getElementById('votos-nulos').value) || 0;
-        var total = parseInt(document.getElementById('total-sufragantes').value) || 0;
-        var observaciones = document.getElementById('observaciones').value.trim();
+        clearMesaSubmitError();
+
+        var formEl = document.getElementById('form-mesa');
+        var estEl = document.getElementById('establecimiento-mesa');
+        var juntaEl = document.getElementById('numero-junta');
+        var generoEl = document.getElementById('genero-junta');
+        var totalEl = document.getElementById('total-sufragantes');
         var fileInput = document.getElementById('evidencia-archivo');
-        var btnSubmit = e.target.querySelector('button[type="submit"]');
+        var btnSubmit = document.getElementById('btn-submit-mesa') || (formEl && formEl.querySelector('button[type="submit"]'));
+
+        var establecimiento = estEl ? estEl.value.trim() : '';
+        var juntaNum = parseInt(juntaEl ? juntaEl.value : '', 10);
+        var genero = generoEl ? generoEl.value : '';
+        var votos = parseInt(document.getElementById('cantidad-votos').value, 10) || 0;
+        var blancos = parseInt(document.getElementById('votos-blancos').value, 10) || 0;
+        var nulos = parseInt(document.getElementById('votos-nulos').value, 10) || 0;
+        var total = parseInt(totalEl ? totalEl.value : '', 10) || 0;
+        var observaciones = document.getElementById('observaciones').value.trim();
 
         // Prefecto
-        var prefL4 = parseInt(document.getElementById('pref-l4').value) || 0;
-        var prefL7 = parseInt(document.getElementById('pref-l7').value) || 0;
-        var prefL63 = parseInt(document.getElementById('pref-l63').value) || 0;
-        var prefBlancos = parseInt(document.getElementById('pref-blancos').value) || 0;
-        var prefNulos = parseInt(document.getElementById('pref-nulos').value) || 0;
+        var prefL4 = parseInt(document.getElementById('pref-l4').value, 10) || 0;
+        var prefL7 = parseInt(document.getElementById('pref-l7').value, 10) || 0;
+        var prefL63 = parseInt(document.getElementById('pref-l63').value, 10) || 0;
+        var prefBlancos = parseInt(document.getElementById('pref-blancos').value, 10) || 0;
+        var prefNulos = parseInt(document.getElementById('pref-nulos').value, 10) || 0;
 
         // Alcalde (otros candidatos)
-        var alcL1 = parseInt(document.getElementById('alc-l1').value) || 0;
-        var alcL4 = parseInt(document.getElementById('alc-l4').value) || 0;
-        var alcL7 = parseInt(document.getElementById('alc-l7').value) || 0;
-        var alcL63 = parseInt(document.getElementById('alc-l63').value) || 0;
-        var alcL105 = parseInt(document.getElementById('alc-l105').value) || 0;
+        var alcL1 = parseInt(document.getElementById('alc-l1').value, 10) || 0;
+        var alcL4 = parseInt(document.getElementById('alc-l4').value, 10) || 0;
+        var alcL7 = parseInt(document.getElementById('alc-l7').value, 10) || 0;
+        var alcL63 = parseInt(document.getElementById('alc-l63').value, 10) || 0;
+        var alcL105 = parseInt(document.getElementById('alc-l105').value, 10) || 0;
 
         // Concejales Urbanos
-        var cuL1 = parseInt(document.getElementById('cu-l1').value) || 0;
-        var cuL4 = parseInt(document.getElementById('cu-l4').value) || 0;
-        var cuL7 = parseInt(document.getElementById('cu-l7').value) || 0;
-        var cuL1718 = parseInt(document.getElementById('cu-l1718').value) || 0;
-        var cuL63 = parseInt(document.getElementById('cu-l63').value) || 0;
-        var cuL105 = parseInt(document.getElementById('cu-l105').value) || 0;
-        var cuBlancos = parseInt(document.getElementById('cu-blancos').value) || 0;
-        var cuNulos = parseInt(document.getElementById('cu-nulos').value) || 0;
+        var cuL1 = parseInt(document.getElementById('cu-l1').value, 10) || 0;
+        var cuL4 = parseInt(document.getElementById('cu-l4').value, 10) || 0;
+        var cuL7 = parseInt(document.getElementById('cu-l7').value, 10) || 0;
+        var cuL1718 = parseInt(document.getElementById('cu-l1718').value, 10) || 0;
+        var cuL63 = parseInt(document.getElementById('cu-l63').value, 10) || 0;
+        var cuL105 = parseInt(document.getElementById('cu-l105').value, 10) || 0;
+        var cuBlancos = parseInt(document.getElementById('cu-blancos').value, 10) || 0;
+        var cuNulos = parseInt(document.getElementById('cu-nulos').value, 10) || 0;
 
         // Concejales Rurales
-        var crL1 = parseInt(document.getElementById('cr-l1').value) || 0;
-        var crL4 = parseInt(document.getElementById('cr-l4').value) || 0;
-        var crL7 = parseInt(document.getElementById('cr-l7').value) || 0;
-        var crL1718 = parseInt(document.getElementById('cr-l1718').value) || 0;
-        var crL63 = parseInt(document.getElementById('cr-l63').value) || 0;
-        var crL105 = parseInt(document.getElementById('cr-l105').value) || 0;
-        var crBlancos = parseInt(document.getElementById('cr-blancos').value) || 0;
-        var crNulos = parseInt(document.getElementById('cr-nulos').value) || 0;
+        var crL1 = parseInt(document.getElementById('cr-l1').value, 10) || 0;
+        var crL4 = parseInt(document.getElementById('cr-l4').value, 10) || 0;
+        var crL7 = parseInt(document.getElementById('cr-l7').value, 10) || 0;
+        var crL1718 = parseInt(document.getElementById('cr-l1718').value, 10) || 0;
+        var crL63 = parseInt(document.getElementById('cr-l63').value, 10) || 0;
+        var crL105 = parseInt(document.getElementById('cr-l105').value, 10) || 0;
+        var crBlancos = parseInt(document.getElementById('cr-blancos').value, 10) || 0;
+        var crNulos = parseInt(document.getElementById('cr-nulos').value, 10) || 0;
 
-        if (!parseInt(junta, 10) || parseInt(junta, 10) < 1) { showToast('Ingrese un número de junta válido.', 'error'); return; }
-        if (!total || total < 1) { showToast('Ingrese un total de sufragantes válido.', 'error'); return; }
-        if (!fileInput.files.length) { showToast('Debes adjuntar la evidencia del acta.', 'error'); return; }
-        if (!currentUser) { showToast('Tu sesión ha expirado', 'error'); logout(); return; }
+        // Validaciones explícitas y visibles
+        if (!currentUser) { showToast('Su sesión ha expirado', 'error'); logout(); return; }
+        if (!establecimiento) { showMesaSubmitError('Ingrese el establecimiento de votación.', estEl); return; }
+        if (!juntaNum || juntaNum < 1) { showMesaSubmitError('Ingrese un número de junta válido.', juntaEl); return; }
+        if (!genero) { showMesaSubmitError('Seleccione el género de la junta.', generoEl); return; }
+        if (!total || total < 1) { showMesaSubmitError('Ingrese el total de sufragantes (padrón de la mesa).', totalEl); return; }
+        if (!fileInput || !fileInput.files || !fileInput.files.length) {
+            showMesaSubmitError('Debe adjuntar la fotografía o PDF del acta.', document.querySelector('.file-upload-wrapper'));
+            return;
+        }
 
         // Anti-fraud validation
         var sum = votos + blancos + nulos;
         if (sum > total) {
-            var msg = '⚠️ INCONSISTENCIA DETECTADA:\n' +
+            var msg = 'INCONSISTENCIA DETECTADA:\n' +
                 'Votos (' + votos + ') + Blancos (' + blancos + ') + Nulos (' + nulos + ') = ' + sum + '\n' +
                 'El Padrón es de ' + total + '.\n\n' +
-                'Hay ' + (sum - total) + ' votos de más. ¿Deseas enviar esto con ALERTA ROJA de fraude/error?';
+                'Hay ' + (sum - total) + ' votos de más. ¿Desea enviar este registro con alerta de inconsistencia?';
             if (!confirm(msg)) return;
             observaciones = '[ALERTA: Inconsistencia Numérica] ' + observaciones;
         }
 
-        btnSubmit.disabled = true;
-        btnSubmit.textContent = 'Enviando resultados...';
-
-        var loc = await getLocation();
+        if (btnSubmit) {
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = 'Enviando resultados...';
+        }
 
         try {
+            // GPS rápido (máx 4s) o usa la ubicación ya guardada al confirmar asistencia
+            var loc = await getLocation(4000);
             var compressedFile = await compressImage(fileInput.files[0]);
 
             // OFFLINE MODE: Si no hay internet, guardar en cola local
@@ -929,7 +1016,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 var queue = JSON.parse(localStorage.getItem('offlineVotesQueue') || '[]');
                 queue.push({
                     establecimiento: establecimiento,
-                    junta_numero: parseInt(junta),
+                    junta_numero: juntaNum,
                     genero: genero,
                     cantidad_votos: votos,
                     votos_blancos: blancos,
@@ -955,30 +1042,32 @@ document.addEventListener('DOMContentLoaded', function () {
                     fileName: compressedFile.name
                 });
                 localStorage.setItem('offlineVotesQueue', JSON.stringify(queue));
-                showToast('📴 SIN INTERNET: Voto guardado en cola. Se subirá automáticamente cuando regrese la señal.', 'success');
-                e.target.reset();
+                showToast('Sin conexión: resultados guardados en cola local. Se enviarán al volver la señal.', 'success');
+                if (formEl) formEl.reset();
+                document.getElementById('genero-junta').value = '';
+                document.getElementById('file-name').textContent = 'Seleccione o adjunte un archivo';
+                document.querySelector('.file-upload-wrapper').classList.remove('has-file');
                 return;
             }
 
-            // 1. Check duplicates
-            var chk = await supabase.from('votos').select('id, evidencia_url').eq('junta_numero', parseInt(junta)).single();
+            // 1. Verificar duplicados (por junta y género)
+            var chk = await supabase.from('votos').select('id, evidencia_url').eq('junta_numero', juntaNum).eq('genero', genero).limit(1);
             var existingId = null;
-            if (chk.data) {
-                var confirmUpdate = confirm('La Junta ' + junta + ' ya ha sido reportada. ¿Deseas sobreescribir la información anterior?');
+            if (!chk.error && chk.data && chk.data.length > 0) {
+                var confirmUpdate = confirm('La Junta ' + juntaNum + ' (' + genero + ') ya ha sido reportada. ¿Desea sobreescribir la información anterior?');
                 if (!confirmUpdate) {
-                    btnSubmit.disabled = false;
-                    btnSubmit.textContent = 'Enviar Resultados';
                     return;
                 }
-                existingId = chk.data.id;
+                existingId = chk.data[0].id;
             }
 
-            btnSubmit.textContent = 'Procesando evidencia...';
-            var publicUrl = await uploadFile(compressedFile);
+            if (btnSubmit) btnSubmit.textContent = 'Subiendo evidencia...';
+            var publicUrl = await uploadFile(compressedFile, true);
 
+            if (btnSubmit) btnSubmit.textContent = 'Guardando resultados...';
             var payload = {
                 establecimiento: establecimiento,
-                junta_numero: parseInt(junta),
+                junta_numero: juntaNum,
                 genero: genero,
                 cantidad_votos: votos,
                 votos_blancos: blancos,
@@ -1006,25 +1095,27 @@ document.addEventListener('DOMContentLoaded', function () {
             if (existingId) {
                 var upd = await supabase.from('votos').update(payload).eq('id', existingId);
                 if (upd.error) throw upd.error;
-                notifyLiveUpdate('votos', { junta: parseInt(junta) });
+                notifyLiveUpdate('votos', { junta: juntaNum });
                 showToast('Resultados actualizados correctamente');
             } else {
                 var ins = await supabase.from('votos').insert([payload]);
                 if (ins.error) throw ins.error;
-                notifyLiveUpdate('votos', { junta: parseInt(junta) });
+                notifyLiveUpdate('votos', { junta: juntaNum });
                 showToast('Resultados enviados correctamente');
             }
 
-            e.target.reset();
+            if (formEl) formEl.reset();
             document.getElementById('genero-junta').value = '';
             document.getElementById('file-name').textContent = 'Seleccione o adjunte un archivo';
             document.querySelector('.file-upload-wrapper').classList.remove('has-file');
         } catch (err) {
             console.error('Error al subir:', err);
-            showToast('Error: ' + err.message, 'error');
+            showMesaSubmitError('Error al enviar resultados: ' + (err.message || 'Intente nuevamente.'));
         } finally {
-            btnSubmit.disabled = false;
-            btnSubmit.textContent = 'Enviar Resultados';
+            if (btnSubmit) {
+                btnSubmit.disabled = false;
+                btnSubmit.textContent = 'Enviar Resultados';
+            }
         }
     }
 
