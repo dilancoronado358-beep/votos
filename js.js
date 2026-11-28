@@ -2746,7 +2746,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // MODO TV (WAR ROOM)
     // ================================================
     window._isTVMode = false;
-    var tvDistChart = null;
+    var tvDistCharts = {};
 
     // ================================================
     // MAPA TÁCTICO (LEAFLET)
@@ -2996,11 +2996,14 @@ document.addEventListener('DOMContentLoaded', function () {
         window._isTVMode = true;
         _lastTVVotosSig = null;
         _lastTVAlertasSig = null;
-        // Iniciar reloj
-        window._tvClockInterval = setInterval(function () {
+        // Iniciar reloj inmediatamente
+        function updateTVClock() {
             var clock = document.getElementById('tv-clock');
             if (clock) clock.textContent = new Date().toLocaleString('es-EC', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        }, 1000);
+        }
+        updateTVClock();
+        if (window._tvClockInterval) clearInterval(window._tvClockInterval);
+        window._tvClockInterval = setInterval(updateTVClock, 1000);
         window._refreshTV(false);
     };
 
@@ -3061,7 +3064,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         var progressPercent = Math.min(100, Math.round((data.length / TOTAL_JUNTAS) * 100));
         document.getElementById('tv-progress-fill').style.width = progressPercent + '%';
-        document.getElementById('tv-progress-text').textContent = progressPercent + '% Escrutado';
+        document.getElementById('tv-progress-text').textContent = progressPercent + '%';
 
         // Ticker update on TV Mode
         updateTicker(data);
@@ -3070,10 +3073,10 @@ document.addEventListener('DOMContentLoaded', function () {
             var tickerHTML = '';
             var recent = data.slice(0, 15);
             recent.forEach(function (r) {
-                var user = r.usuarios ? r.usuarios.username : 'Veedor';
-                tickerHTML += '<span class="ticker-item" style="color:#22c55e;">🟢 Mesa ' + r.junta_numero + ' (' + (r.establecimiento || '') + ') — ' + r.cantidad_votos + ' votos — enviado por: ' + user + '</span> &nbsp;•&nbsp; ';
+                var user = r.usuarios ? r.usuarios.username : 'Delegado';
+                tickerHTML += '<span class="ticker-item" style="color:#e4e4e7;">Mesa ' + r.junta_numero + (r.establecimiento ? ' — ' + r.establecimiento : '') + ' · <strong style="color:#ffffff;">' + (r.cantidad_votos || 0).toLocaleString() + ' votos</strong> · Delegado: ' + user + '</span><span style="color:#52525b; margin-right:30px;">|</span>';
             });
-            tTV.innerHTML = tickerHTML;
+            tTV.innerHTML = tickerHTML || 'Esperando reportes en tiempo real...';
         }
 
         // Feed de Actividad Reciente en TV
@@ -3081,25 +3084,31 @@ document.addEventListener('DOMContentLoaded', function () {
         if (feed) {
             var feedHTML = '';
             data.slice(0, 15).forEach(function (r) {
-                var user = r.usuarios ? r.usuarios.username : 'Veedor';
+                var user = r.usuarios ? r.usuarios.username : 'Delegado';
                 var hora = new Date(r.created_at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
                 var totalCalc = r.cantidad_votos + (r.votos_blancos || 0) + (r.votos_nulos || 0);
                 var isSospecha = r.total_sufragantes && r.total_sufragantes > 0 && (totalCalc !== r.total_sufragantes || (r.votos_nulos || 0) > r.total_sufragantes * 0.15);
-                var badgeColor = isSospecha ? '#ef4444' : '#22c55e';
-                var badgeText = isSospecha ? '⚠️ REVISAR' : '✓ OK';
-                feedHTML += `<div style="background:rgba(255,255,255,0.04); border:1px solid ${isSospecha ? '#7f1d1d' : 'rgba(255,255,255,0.08)'}; border-left:3px solid ${badgeColor}; border-radius:8px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-shrink:0;">
+                var borderAccent = isSospecha ? '#991b1b' : '#166534';
+                var badgeBg = isSospecha ? 'rgba(153,27,27,0.35)' : 'rgba(22,101,52,0.3)';
+                var badgeBorder = isSospecha ? 'rgba(248,113,113,0.45)' : 'rgba(74,222,128,0.35)';
+                var badgeTextColor = isSospecha ? '#fecaca' : '#bbf7d0';
+                var badgeText = isSospecha ? 'REVISAR' : 'VERIFICADO';
+                feedHTML += `<div style="background:#181b22; border:1px solid ${isSospecha ? 'rgba(153,27,27,0.55)' : '#262a33'}; border-left:3px solid ${borderAccent}; border-radius:4px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-shrink:0;">
                     <div style="flex:1; min-width:0;">
-                        <div style="font-size:0.85rem; font-weight:bold; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Mesa ${r.junta_numero} ${r.genero ? '(' + r.genero.charAt(0) + ')' : ''} <span style="background:${badgeColor}; color:#fff; padding:1px 5px; border-radius:3px; font-size:0.6rem; font-weight:bold; margin-left:4px;">${badgeText}</span></div>
-                        <div style="font-size:0.7rem; color:#64748b; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">📍 ${r.establecimiento || 'Sin recinto'}</div>
-                        <div style="font-size:0.7rem; color:#64748b;">👤 ${user} &nbsp;•&nbsp; 🕐 ${hora}</div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span style="font-size:0.86rem; font-weight:700; color:#f4f4f5; white-space:nowrap;">Mesa ${r.junta_numero} ${r.genero ? '(' + r.genero.charAt(0) + ')' : ''}</span>
+                            <span style="background:${badgeBg}; border:1px solid ${badgeBorder}; color:${badgeTextColor}; padding:1px 6px; border-radius:3px; font-size:0.6rem; font-weight:700; letter-spacing:0.6px;">${badgeText}</span>
+                        </div>
+                        <div style="font-size:0.74rem; color:#d4d4d8; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r.establecimiento || 'Recinto no especificado'}</div>
+                        <div style="font-size:0.68rem; color:#71717a; margin-top:2px;">Delegado: ${user} &nbsp;&middot;&nbsp; ${hora}</div>
                     </div>
                     <div style="text-align:right; flex-shrink:0;">
-                        <div style="font-size:1.2rem; font-weight:bold; color:#3b82f6; line-height:1;">${r.cantidad_votos}</div>
-                        <div style="font-size:0.6rem; color:#475569; margin-top:2px;">B:${r.votos_blancos || 0} N:${r.votos_nulos || 0}</div>
+                        <div style="font-size:1.25rem; font-weight:700; color:#ffffff; line-height:1;">${(r.cantidad_votos || 0).toLocaleString()}</div>
+                        <div style="font-size:0.64rem; color:#9ca3af; margin-top:4px;">Blancos: ${r.votos_blancos || 0} &middot; Nulos: ${r.votos_nulos || 0}</div>
                     </div>
                 </div>`;
             });
-            feed.innerHTML = feedHTML || '<div style="text-align:center; color:#334155; padding:30px; font-size:0.85rem;">Esperando actas...</div>';
+            feed.innerHTML = feedHTML || '<div style="text-align:center; color:#71717a; padding:24px; font-size:0.84rem;">Esperando actas...</div>';
         }
 
         // Top Mesas
@@ -3108,80 +3117,148 @@ document.addEventListener('DOMContentLoaded', function () {
             var sorted = data.slice().sort(function (a, b) { return b.cantidad_votos - a.cantidad_votos; });
             var topHTML = '';
             sorted.slice(0, 20).forEach(function (r, i) {
-                var user = r.usuarios ? r.usuarios.username : '?';
-                var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + '.';
-                topHTML += `<div style="display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:6px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); flex-shrink:0;">
-                    <span style="font-size:0.85rem; min-width:22px; text-align:center;">${medal}</span>
+                var user = r.usuarios ? r.usuarios.username : '—';
+                var rankNum = (i + 1 < 10 ? '0' : '') + (i + 1);
+                var rankBg = i === 0 ? '#e4e4e7' : '#262a33';
+                var rankColor = i === 0 ? '#111827' : '#d4d4d8';
+                topHTML += `<div style="display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:4px; background:#181b22; border:1px solid #262a33; flex-shrink:0;">
+                    <span style="display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:3px; background:${rankBg}; color:${rankColor}; font-size:0.7rem; font-weight:700; flex-shrink:0;">${rankNum}</span>
                     <div style="flex:1; min-width:0;">
-                        <div style="font-size:0.78rem; font-weight:bold; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Mesa ${r.junta_numero} ${r.genero ? '(' + r.genero.charAt(0) + ')' : ''}</div>
-                        <div style="font-size:0.65rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r.establecimiento || ''} &bull; ${user}</div>
+                        <div style="font-size:0.78rem; font-weight:600; color:#f4f4f5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Mesa ${r.junta_numero} ${r.genero ? '(' + r.genero.charAt(0) + ')' : ''}</div>
+                        <div style="font-size:0.66rem; color:#71717a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r.establecimiento || 'Sin recinto'} &middot; ${user}</div>
                     </div>
-                    <div style="font-size:0.95rem; font-weight:bold; color:#3b82f6; flex-shrink:0;">${r.cantidad_votos}</div>
+                    <div style="font-size:0.95rem; font-weight:700; color:#ffffff; flex-shrink:0;">${(r.cantidad_votos || 0).toLocaleString()}</div>
                 </div>`;
             });
-            topMesas.innerHTML = topHTML || '<div style="text-align:center; color:#334155; padding:20px; font-size:0.8rem;">Sin datos aún...</div>';
+            topMesas.innerHTML = topHTML || '<div style="text-align:center; color:#71717a; padding:24px; font-size:0.8rem;">Sin datos registrados</div>';
         }
 
         // Alertas SOS (ya obtenidas arriba en paralelo)
         var alertasFeed = document.getElementById('tv-alertas-feed');
         if (alertasFeed) {
-            var labelHTML = '<div style="font-size:0.65rem; color:#f87171; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; font-weight:700;">ALERTAS SOS (' + alertas.length + ')</div>';
+            var labelHTML = '<div style="background:rgba(153,27,27,0.2); border-bottom:1px solid rgba(153,27,27,0.45); padding:8px 14px; font-size:0.68rem; color:#fca5a5; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Alertas SOS (' + alertas.length + ')</div>';
             if (alertas.length === 0) {
-                alertasFeed.innerHTML = labelHTML + '<div style="text-align:center; color:#334155; font-size:0.75rem; padding:8px;">Sin alertas activas ✓</div>';
+                alertasFeed.innerHTML = labelHTML + '<div style="text-align:center; color:#71717a; font-size:0.76rem; padding:14px;">Sin alertas activas</div>';
             } else {
-                var aHTML = labelHTML;
+                var aHTML = labelHTML + '<div style="padding:10px; display:flex; flex-direction:column; gap:6px;">';
                 alertas.forEach(function (a) {
                     var user = a.usuarios ? a.usuarios.username : 'Desconocido';
                     var h = new Date(a.created_at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
-                    aHTML += `<div style="background:rgba(239,68,68,0.15); border:1px solid #ef4444; border-radius:6px; padding:6px 8px; margin-bottom:4px;">
-                        <div style="font-size:0.75rem; font-weight:bold; color:#f87171;">🚨 ${a.establecimiento}</div>
-                        <div style="font-size:0.65rem; color:#fca5a5; margin-bottom:2px;">${a.mensaje}</div>
-                        <div style="font-size:0.65rem; color:#9ca3af;">👤 ${user} &bull; ${h}</div>
+                    aHTML += `<div style="background:rgba(153,27,27,0.14); border:1px solid rgba(185,28,28,0.45); border-left:3px solid #b91c1c; border-radius:4px; padding:8px 10px;">
+                        <div style="font-size:0.76rem; font-weight:700; color:#fecaca;">${a.establecimiento}</div>
+                        <div style="font-size:0.7rem; color:#e4e4e7; margin-top:2px;">${a.mensaje}</div>
+                        <div style="font-size:0.64rem; color:#9ca3af; margin-top:3px;">${user} &middot; ${h}</div>
                     </div>`;
                 });
+                aHTML += '</div>';
                 alertasFeed.innerHTML = aHTML;
             }
         }
 
-        // TV Distribución Chart — todos los candidatos de Alcalde
-        var canvas = document.getElementById('chart-tv-distribucion');
-        if (canvas) {
-            if (tvDistChart) tvDistChart.destroy();
-            var tvTotalL1 = data.reduce(function (s, r) { return s + (r.alc_l1 || 0); }, 0);
-            var tvTotalL4 = data.reduce(function (s, r) { return s + (r.alc_l4 || 0); }, 0);
-            var tvTotalL7 = data.reduce(function (s, r) { return s + (r.alc_l7 || 0); }, 0);
-            var tvTotalL63 = data.reduce(function (s, r) { return s + (r.alc_l63 || 0); }, 0);
-            var tvTotalL105 = data.reduce(function (s, r) { return s + (r.alc_l105 || 0); }, 0);
-            var tvTotalBlancos = data.reduce(function (s, r) { return s + (r.votos_blancos || 0); }, 0);
-            var tvTotalNulos = data.reduce(function (s, r) { return s + (r.votos_nulos || 0); }, 0);
+        // Helper corporativo para renderizar cada gráfico de dona de Modo TV
+        function renderTVDoughnut(canvasId, sumElId, items) {
+            var canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            if (tvDistCharts[canvasId]) {
+                tvDistCharts[canvasId].destroy();
+                tvDistCharts[canvasId] = null;
+            }
+            var grandTotal = items.reduce(function (acc, it) { return acc + it.val; }, 0);
+            var sumEl = document.getElementById(sumElId);
+            if (sumEl) sumEl.textContent = grandTotal.toLocaleString() + ' votos';
+
+            var hasData = grandTotal > 0;
+            var chartLabels = hasData
+                ? items.map(function (it) { return it.label + ' (' + it.val.toLocaleString() + ')'; })
+                : ['Sin votos registrados'];
+            var chartValues = hasData
+                ? items.map(function (it) { return it.val; })
+                : [1];
+            var chartColors = hasData
+                ? items.map(function (it) { return it.color; })
+                : ['#262a33'];
+
             var ctx = canvas.getContext('2d');
-            tvDistChart = new Chart(ctx, {
+            tvDistCharts[canvasId] = new Chart(ctx, {
                 type: 'doughnut',
                 data: {
-                    labels: [
-                        'Fabián (L17-18)',
-                        'Lucero (L1)',
-                        'Ponce (L4)',
-                        'Jácome (L7)',
-                        'Castillo (L63)',
-                        'Proaño (L105)',
-                        'Blancos', 'Nulos'
-                    ],
+                    labels: chartLabels,
                     datasets: [{
-                        data: [totalVotos, tvTotalL1, tvTotalL4, tvTotalL7, tvTotalL63, tvTotalL105, tvTotalBlancos, tvTotalNulos],
-                        backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#71717a', '#374151'],
-                        borderWidth: 0
+                        data: chartValues,
+                        backgroundColor: chartColors,
+                        borderColor: '#14161b',
+                        borderWidth: hasData ? 2 : 0
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    cutout: '62%',
                     plugins: {
-                        legend: { position: 'bottom', labels: { color: '#ffffff', font: { size: 16, weight: 'bold' }, padding: 16 } }
+                        tooltip: { enabled: hasData },
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                color: hasData ? '#d4d4d8' : '#71717a',
+                                font: { family: 'Inter, sans-serif', size: 10.5, weight: '600' },
+                                boxWidth: 9,
+                                boxHeight: 9,
+                                padding: 7
+                            }
+                        }
                     }
                 }
             });
         }
+
+        function sumField(field) {
+            return data.reduce(function (s, r) { return s + (r[field] || 0); }, 0);
+        }
+
+        // 1. Alcalde
+        renderTVDoughnut('chart-tv-distribucion', 'tv-sum-alcalde', [
+            { label: 'Fabián L17-18', val: totalVotos, color: '#3b82f6' },
+            { label: 'Lucero L1', val: sumField('alc_l1'), color: '#b91c1c' },
+            { label: 'Ponce L4', val: sumField('alc_l4'), color: '#b45309' },
+            { label: 'Jácome L7', val: sumField('alc_l7'), color: '#047857' },
+            { label: 'Castillo L63', val: sumField('alc_l63'), color: '#6d28d9' },
+            { label: 'Proaño L105', val: sumField('alc_l105'), color: '#0f766e' },
+            { label: 'Blancos', val: totalBlancos, color: '#71717a' },
+            { label: 'Nulos', val: totalNulos, color: '#3f3f46' }
+        ]);
+
+        // 2. Prefecto
+        renderTVDoughnut('chart-tv-prefecto', 'tv-sum-prefecto', [
+            { label: 'Romo L4', val: sumField('pref_l4'), color: '#b45309' },
+            { label: 'Poso L7', val: sumField('pref_l7'), color: '#047857' },
+            { label: 'J. Robles L63', val: sumField('pref_l63'), color: '#3b82f6' },
+            { label: 'Blancos', val: sumField('pref_blancos'), color: '#71717a' },
+            { label: 'Nulos', val: sumField('pref_nulos'), color: '#3f3f46' }
+        ]);
+
+        // 3. Concejales Urbanos
+        renderTVDoughnut('chart-tv-cu', 'tv-sum-cu', [
+            { label: 'Lista 17-18', val: sumField('cu_l1718'), color: '#3b82f6' },
+            { label: 'Lista 1', val: sumField('cu_l1'), color: '#b91c1c' },
+            { label: 'Lista 4', val: sumField('cu_l4'), color: '#b45309' },
+            { label: 'Lista 7', val: sumField('cu_l7'), color: '#047857' },
+            { label: 'Lista 63', val: sumField('cu_l63'), color: '#6d28d9' },
+            { label: 'Lista 105', val: sumField('cu_l105'), color: '#0f766e' },
+            { label: 'Blancos', val: sumField('cu_blancos'), color: '#71717a' },
+            { label: 'Nulos', val: sumField('cu_nulos'), color: '#3f3f46' }
+        ]);
+
+        // 4. Concejales Rurales
+        renderTVDoughnut('chart-tv-cr', 'tv-sum-cr', [
+            { label: 'Lista 17-18', val: sumField('cr_l1718'), color: '#3b82f6' },
+            { label: 'Lista 1', val: sumField('cr_l1'), color: '#b91c1c' },
+            { label: 'Lista 4', val: sumField('cr_l4'), color: '#b45309' },
+            { label: 'Lista 7', val: sumField('cr_l7'), color: '#047857' },
+            { label: 'Lista 63', val: sumField('cr_l63'), color: '#6d28d9' },
+            { label: 'Lista 105', val: sumField('cr_l105'), color: '#0f766e' },
+            { label: 'Blancos', val: sumField('cr_blancos'), color: '#71717a' },
+            { label: 'Nulos', val: sumField('cr_nulos'), color: '#3f3f46' }
+        ]);
     };
 
     // ================================================
