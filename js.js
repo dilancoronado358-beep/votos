@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // ================================================
     function navigate(viewId) {
         currentView = viewId;
-        document.querySelectorAll('.view').forEach(function(el) { el.classList.remove('active'); });
+        document.querySelectorAll('.view').forEach(function (el) { el.classList.remove('active'); });
         var tvBtn = document.getElementById('btn-open-tv-admin');
         if (tvBtn) tvBtn.style.display = 'none';
 
@@ -38,11 +38,11 @@ document.addEventListener('DOMContentLoaded', function () {
             var viewMap = { 'admin': 'view-admin', 'mesa': 'view-mesa', 'base': 'view-base' };
             var targetId = viewMap[viewId] || 'view-auth';
             document.getElementById(targetId).classList.add('active');
-            
+
             // Set header username
             if (currentUser && currentUser.username) {
-                document.querySelectorAll('.header-username').forEach(function(el) {
-                    el.textContent = '👤 ' + currentUser.username;
+                document.querySelectorAll('.header-username').forEach(function (el) {
+                    el.textContent = currentUser.username;
                 });
                 var fab = document.getElementById('chat-fab');
                 if (fab) fab.style.display = 'flex';
@@ -72,7 +72,7 @@ document.addEventListener('DOMContentLoaded', function () {
             // Verificar si el documento está visible, para no spamear si ya está viéndolo
             if (document.hidden) {
                 var n = new Notification(title, options);
-                n.onclick = function() {
+                n.onclick = function () {
                     window.focus();
                     this.close();
                 };
@@ -90,9 +90,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 event: '*',
                 schema: 'public',
                 table: 'votos'
-            }, function(payload) {
+            }, function (payload) {
                 if (payload.eventType === 'INSERT') {
-                    audioDing.play().catch(function(e) { console.log('Audio autoplay prevent', e); });
+                    audioDing.play().catch(function (e) { console.log('Audio autoplay prevent', e); });
                     if (window._isTVMode) _playTVFanfare();
                     var title = '🔔 Nueva Acta - Mesa ' + payload.new.junta_numero;
                     var body = 'Se reportan ' + payload.new.cantidad_votos + ' votos desde ' + (payload.new.establecimiento || 'Recinto Desconocido');
@@ -107,11 +107,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Canal en tiempo real para Alertas SOS
         supabase.channel('alertas-live')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'alertas' }, async function(payload) {
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'alertas' }, async function (payload) {
                 if (payload.eventType === 'INSERT') {
                     var a = payload.new;
                     audioSiren.loop = true;
-                    audioSiren.play().catch(function(e){ console.log('Siren prevent', e); });
+                    audioSiren.play().catch(function (e) { console.log('Siren prevent', e); });
                     document.getElementById('sos-alert-text').textContent = 'Recinto: ' + a.establecimiento;
                     document.getElementById('sos-alert-banner').style.display = 'block';
                     sendPushNotification('🚨 ALERTA SOS 🚨', { body: a.establecimiento + ': ' + a.mensaje, icon: 'https://cdn-icons-png.flaticon.com/512/564/564276.png' });
@@ -125,7 +125,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Canal en tiempo real para Asistencias (ubicaciones iniciales)
         supabase.channel('asistencias-live')
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'asistencias' }, async function(payload) {
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'asistencias' }, async function (payload) {
                 // Obtener el username del usuario que reportó asistencia
                 var usrRes = await supabase.from('usuarios').select('username').eq('id', payload.new.user_id).single();
                 var username = usrRes.data ? usrRes.data.username : 'Desconocido';
@@ -137,22 +137,22 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Canal en tiempo real para chat
         supabase.channel('chat-live')
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mensajes' }, async function(payload) {
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mensajes' }, async function (payload) {
                 // Obtenemos el nombre del usuario
                 var usrRes = await supabase.from('usuarios').select('username').eq('id', payload.new.user_id).single();
                 var msgWithUser = Object.assign({}, payload.new);
                 msgWithUser.usuarios = { username: usrRes.data ? usrRes.data.username : 'Usuario' };
-                
+
                 if (window._appendChatMessage) {
                     window._appendChatMessage(msgWithUser);
                 }
-                
+
                 // Mostrar notificación si el chat está cerrado o en background
                 var panel = document.getElementById('chat-panel');
                 if (panel && !panel.classList.contains('active')) {
                     var fab = document.getElementById('chat-fab');
                     if (fab) fab.classList.add('has-unread');
-                    audioDing.play().catch(function(e){});
+                    audioDing.play().catch(function (e) { });
                     sendPushNotification('💬 Mensaje War Room', { body: msgWithUser.usuarios.username + ': ' + payload.new.mensaje, icon: 'https://cdn-icons-png.flaticon.com/512/1041/1041916.png' });
                 } else if (document.hidden) {
                     sendPushNotification('💬 Mensaje War Room', { body: msgWithUser.usuarios.username + ': ' + payload.new.mensaje, icon: 'https://cdn-icons-png.flaticon.com/512/1041/1041916.png' });
@@ -169,7 +169,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 currentUser = parsed;
                 navigate(parsed.role);
                 // Pequeño delay para asegurar que el DOM está activo antes de cargar datos
-                setTimeout(function() {
+                setTimeout(function () {
                     if (parsed.role === 'admin') renderAdminDashboard();
                     if (parsed.role === 'base') renderDashboard();
                 }, 100);
@@ -181,7 +181,7 @@ document.addEventListener('DOMContentLoaded', function () {
         localStorage.removeItem('appUser');
     }
 
-    window.fetchAlertasActivas = async function() {
+    window.fetchAlertasActivas = async function () {
         var panel = document.getElementById('panel-alertas-base');
         var lista = document.getElementById('lista-alertas-base');
         if (!panel || !lista) return;
@@ -190,14 +190,14 @@ document.addEventListener('DOMContentLoaded', function () {
             var res = await supabase.from('alertas').select('*, usuarios(username)').eq('resuelta', false).order('created_at', { ascending: false });
             if (res.error) throw res.error;
             var data = res.data || [];
-            
+
             if (data.length === 0) {
                 panel.style.display = 'none';
                 lista.innerHTML = '';
             } else {
                 panel.style.display = 'block';
                 var html = '';
-                data.forEach(function(a) {
+                data.forEach(function (a) {
                     var user = a.usuarios ? a.usuarios.username : 'Desconocido';
                     var h = new Date(a.created_at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
                     html += `
@@ -233,12 +233,12 @@ document.addEventListener('DOMContentLoaded', function () {
         return _audioCtx;
     }
     // Habilitar audio tras primer click (politica de navegadores)
-    document.addEventListener('click', function() { _getAudioCtx(); }, { once: true });
-    
+    document.addEventListener('click', function () { _getAudioCtx(); }, { once: true });
+
     // Un "pop" muy suave para notificaciones normales
     var audioDing = {
-        play: function() {
-            return new Promise(function(resolve) {
+        play: function () {
+            return new Promise(function (resolve) {
                 try {
                     var ctx = _getAudioCtx();
                     var o = ctx.createOscillator(); var g = ctx.createGain();
@@ -250,21 +250,21 @@ document.addEventListener('DOMContentLoaded', function () {
                     g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
                     o.start(ctx.currentTime); o.stop(ctx.currentTime + 0.2);
                     resolve();
-                } catch(e) { resolve(); }
+                } catch (e) { resolve(); }
             });
         }
     };
-    
+
     var _sirenInterval = null;
     var _sirenTimeout = null;
     // Un doble-tap suave para SOS (nada de sirenas estridentes)
     var audioSiren = {
         loop: true,
-        play: function() {
-            return new Promise(function(resolve) {
+        play: function () {
+            return new Promise(function (resolve) {
                 try {
                     var ctx = _getAudioCtx();
-                    var burst = function() {
+                    var burst = function () {
                         var t = ctx.currentTime;
                         // Primer tap
                         var o1 = ctx.createOscillator(); var g1 = ctx.createGain();
@@ -274,7 +274,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         g1.gain.linearRampToValueAtTime(0.15, t + 0.02);
                         g1.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
                         o1.start(t); o1.stop(t + 0.2);
-                        
+
                         // Segundo tap
                         var o2 = ctx.createOscillator(); var g2 = ctx.createGain();
                         o2.connect(g2); g2.connect(ctx.destination);
@@ -288,25 +288,25 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (audioSiren.loop && !_sirenInterval) {
                         _sirenInterval = setInterval(burst, 1200);
                         if (_sirenTimeout) clearTimeout(_sirenTimeout);
-                        _sirenTimeout = setTimeout(function() {
+                        _sirenTimeout = setTimeout(function () {
                             audioSiren.pause();
-                        }, 3000); 
+                        }, 3000);
                     }
                     resolve();
-                } catch(e) { resolve(); }
+                } catch (e) { resolve(); }
             });
         },
-        pause: function() {
+        pause: function () {
             if (_sirenInterval) { clearInterval(_sirenInterval); _sirenInterval = null; }
             if (_sirenTimeout) { clearTimeout(_sirenTimeout); _sirenTimeout = null; }
         }
     };
-    
+
     // Un acorde muy sutil para Modo TV
     function _playTVFanfare() {
         try {
             var ctx = _getAudioCtx();
-            [440, 554, 659].forEach(function(freq, i) { // A mayor suave
+            [440, 554, 659].forEach(function (freq, i) { // A mayor suave
                 var o = ctx.createOscillator(); var g = ctx.createGain();
                 o.connect(g); g.connect(ctx.destination);
                 var t = ctx.currentTime + i * 0.08;
@@ -317,43 +317,62 @@ document.addEventListener('DOMContentLoaded', function () {
                 g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
                 o.start(t); o.stop(t + 0.5);
             });
-        } catch(e) {}
+        } catch (e) { }
     }
 
     // ================================================
     // ACEPTACIÓN LEGAL (Términos + Privacidad)
     // ================================================
+    var LEGAL_KEY_TERMINOS = 'legal_terminos_accepted';
+    var LEGAL_KEY_PRIVACIDAD = 'legal_privacidad_accepted';
 
-    // Forzar reset al cargar (el navegador puede recordar el estado)
-    (function() {
+    function updateLoginButtonState() {
         var chkT = document.getElementById('chk-terminos');
         var chkP = document.getElementById('chk-privacidad');
-        var btn  = document.getElementById('btn-login');
-        if (chkT) chkT.checked = false;
-        if (chkP) chkP.checked = false;
-        if (btn)  { btn.disabled = true; btn.style.opacity = '0.5'; btn.style.cursor = 'not-allowed'; }
-    })();
-
-    window._checkLegalBoxes = function() {
-        var chkT = document.getElementById('chk-terminos');
-        var chkP = document.getElementById('chk-privacidad');
-        var btn  = document.getElementById('btn-login');
+        var btn = document.getElementById('btn-login');
         if (!chkT || !chkP || !btn) return;
         var allChecked = chkT.checked && chkP.checked;
         btn.disabled = !allChecked;
-        btn.style.opacity    = allChecked ? '1'            : '0.5';
-        btn.style.cursor     = allChecked ? 'pointer'      : 'not-allowed';
-        btn.style.transform  = allChecked ? 'scale(1)'     : 'scale(1)';
+        btn.style.opacity = allChecked ? '1' : '0.5';
+        btn.style.cursor = allChecked ? 'pointer' : 'not-allowed';
+        btn.style.transform = 'scale(1)';
+    }
+
+    function restoreLegalBoxes() {
+        var chkT = document.getElementById('chk-terminos');
+        var chkP = document.getElementById('chk-privacidad');
+        var acceptedT = false;
+        var acceptedP = false;
+        try {
+            acceptedT = localStorage.getItem(LEGAL_KEY_TERMINOS) === 'true';
+            acceptedP = localStorage.getItem(LEGAL_KEY_PRIVACIDAD) === 'true';
+        } catch (e) { }
+        if (chkT) chkT.checked = acceptedT;
+        if (chkP) chkP.checked = acceptedP;
+        updateLoginButtonState();
+    }
+
+    // Restaurar estado guardado al cargar (una vez aceptado no vuelve a pedirse)
+    restoreLegalBoxes();
+
+    window._checkLegalBoxes = function () {
+        var chkT = document.getElementById('chk-terminos');
+        var chkP = document.getElementById('chk-privacidad');
+        try {
+            if (chkT) localStorage.setItem(LEGAL_KEY_TERMINOS, chkT.checked ? 'true' : 'false');
+            if (chkP) localStorage.setItem(LEGAL_KEY_PRIVACIDAD, chkP.checked ? 'true' : 'false');
+        } catch (e) { }
+        updateLoginButtonState();
     };
 
-    window._openLegal = function(type) {
+    window._openLegal = function (type) {
         var modalId = type === 'terminos' ? 'modal-terminos' : 'modal-privacidad';
         var modal = document.getElementById(modalId);
         if (modal) modal.style.display = 'block';
     };
 
     // Cerrar modales legales al hacer clic en el fondo
-    document.addEventListener('click', function(e) {
+    document.addEventListener('click', function (e) {
         var modalT = document.getElementById('modal-terminos');
         var modalP = document.getElementById('modal-privacidad');
         if (e.target === modalT) modalT.style.display = 'none';
@@ -395,6 +414,7 @@ document.addEventListener('DOMContentLoaded', function () {
             localStorage.setItem('appUser', JSON.stringify(result.data));
             showToast('¡Bienvenido, ' + result.data.username + '!');
             document.getElementById('form-login').reset();
+            restoreLegalBoxes();
             requestNotificationPermission(); // Pedir permisos al loguear
             navigate(result.data.role);
 
@@ -402,8 +422,8 @@ document.addEventListener('DOMContentLoaded', function () {
             console.error('Login error:', err);
             alert('No se pudo ingresar.\n\nDetalle: ' + err.message + '\n\n¿Ya ejecutaste el SQL en Supabase?');
         } finally {
-            btn.disabled = false;
             btn.textContent = 'Ingresar';
+            updateLoginButtonState();
         }
     }
 
@@ -413,19 +433,14 @@ document.addEventListener('DOMContentLoaded', function () {
     function logout() {
         localStorage.removeItem('appUser');
         currentUser = null;
-        
+
         var panel = document.getElementById('chat-panel');
         if (panel) panel.classList.remove('active');
         var fab = document.getElementById('chat-fab');
         if (fab) fab.style.display = 'none';
 
-        // Resetear checkboxes legales para nueva sesión
-        var chkT = document.getElementById('chk-terminos');
-        var chkP = document.getElementById('chk-privacidad');
-        var btnLogin = document.getElementById('btn-login');
-        if (chkT) chkT.checked = false;
-        if (chkP) chkP.checked = false;
-        if (btnLogin) { btnLogin.disabled = true; btnLogin.style.opacity = '0.5'; btnLogin.style.cursor = 'not-allowed'; }
+        // Mantener el estado guardado de las casillas legales
+        restoreLegalBoxes();
 
         navigate('auth');
         showToast('Sesión cerrada');
@@ -469,17 +484,17 @@ document.addEventListener('DOMContentLoaded', function () {
     // GPS & SOS
     // ================================================
     function getLocation() {
-        return new Promise(function(resolve) {
+        return new Promise(function (resolve) {
             if (!navigator.geolocation) return resolve({ lat: null, lon: null });
             navigator.geolocation.getCurrentPosition(
-                function(pos) { resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }); },
-                function() { resolve({ lat: null, lon: null }); },
+                function (pos) { resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }); },
+                function () { resolve({ lat: null, lon: null }); },
                 { timeout: 5000 }
             );
         });
     }
 
-    window._reportarSOS = async function() {
+    window._reportarSOS = async function () {
         if (!currentUser) return showToast('Sesión expirada', 'error');
         var est = document.getElementById('establecimiento-mesa').value || document.getElementById('asistencia-establecimiento').value || 'Desconocido';
         var msg = prompt('🚨 ALERTA SOS: ¿Cuál es la emergencia en el recinto ' + est + '?');
@@ -498,7 +513,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }]);
             if (ins.error) throw ins.error;
             showToast('🚨 SOS Enviado con ubicación GPS. La sede ha sido notificada.', 'success');
-        } catch(e) {
+        } catch (e) {
             showToast('Error al enviar SOS: ' + e.message, 'error');
         }
     };
@@ -508,11 +523,11 @@ document.addEventListener('DOMContentLoaded', function () {
     // ================================================
     async function compressImage(file) {
         if (!file.type.match(/image.*/)) return file; // Si es PDF no comprimir
-        return new Promise(function(resolve) {
+        return new Promise(function (resolve) {
             var reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = function (e) {
                 var img = new Image();
-                img.onload = function() {
+                img.onload = function () {
                     var canvas = document.createElement('canvas');
                     var ctx = canvas.getContext('2d');
                     var MAX_WIDTH = 1200;
@@ -531,7 +546,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     canvas.width = width;
                     canvas.height = height;
                     ctx.drawImage(img, 0, 0, width, height);
-                    canvas.toBlob(function(blob) {
+                    canvas.toBlob(function (blob) {
                         resolve(new File([blob], file.name, { type: 'image/jpeg', lastModified: Date.now() }));
                     }, 'image/jpeg', 0.8); // 80% calidad
                 };
@@ -542,9 +557,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function fileToBase64(file) {
-        return new Promise(function(resolve) {
+        return new Promise(function (resolve) {
             var reader = new FileReader();
-            reader.onloadend = function() { resolve(reader.result); };
+            reader.onloadend = function () { resolve(reader.result); };
             reader.readAsDataURL(file);
         });
     }
@@ -562,7 +577,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // ================================================
-    window._reportarAsistencia = async function() {
+    window._reportarAsistencia = async function () {
         var est = document.getElementById('asistencia-establecimiento').value.trim();
         if (!est) { showToast('Ingresa el nombre del establecimiento', 'error'); return; }
         if (!currentUser) { showToast('Sesión expirada', 'error'); return; }
@@ -574,23 +589,23 @@ document.addEventListener('DOMContentLoaded', function () {
         var loc = await getLocation();
 
         try {
-            var payload = { 
-                user_id: currentUser.id, 
+            var payload = {
+                user_id: currentUser.id,
                 establecimiento: est,
                 latitud: loc.lat,
                 longitud: loc.lon
             };
             var ins = await supabase.from('asistencias').insert([payload]);
             if (ins.error) throw ins.error;
-            showToast('✅ Instalación reportada con éxito — Ubicación en mapa actualizada', 'success');
+            showToast('Instalación reportada con éxito — Ubicación actualizada', 'success');
             document.getElementById('asistencia-establecimiento').value = '';
-            btn.textContent = '📍 Asistencia Confirmada';
+            btn.textContent = 'Asistencia Confirmada';
             // Actualizar el mapa en tiempo real inmediatamente
             refreshAttendanceMap();
-        } catch(e) {
+        } catch (e) {
             showToast('Error: ' + e.message, 'error');
             btn.disabled = false;
-            btn.textContent = '📍 Confirmar Asistencia (GPS)';
+            btn.textContent = 'Confirmar Asistencia';
         }
     };
 
@@ -611,38 +626,38 @@ document.addEventListener('DOMContentLoaded', function () {
         var btnSubmit = e.target.querySelector('button[type="submit"]');
 
         // Prefecto
-        var prefL4   = parseInt(document.getElementById('pref-l4').value) || 0;
-        var prefL7   = parseInt(document.getElementById('pref-l7').value) || 0;
-        var prefL63  = parseInt(document.getElementById('pref-l63').value) || 0;
+        var prefL4 = parseInt(document.getElementById('pref-l4').value) || 0;
+        var prefL7 = parseInt(document.getElementById('pref-l7').value) || 0;
+        var prefL63 = parseInt(document.getElementById('pref-l63').value) || 0;
         var prefBlancos = parseInt(document.getElementById('pref-blancos').value) || 0;
-        var prefNulos   = parseInt(document.getElementById('pref-nulos').value) || 0;
+        var prefNulos = parseInt(document.getElementById('pref-nulos').value) || 0;
 
         // Alcalde (otros candidatos)
-        var alcL1    = parseInt(document.getElementById('alc-l1').value) || 0;
-        var alcL4    = parseInt(document.getElementById('alc-l4').value) || 0;
-        var alcL7    = parseInt(document.getElementById('alc-l7').value) || 0;
-        var alcL63   = parseInt(document.getElementById('alc-l63').value) || 0;
-        var alcL105  = parseInt(document.getElementById('alc-l105').value) || 0;
+        var alcL1 = parseInt(document.getElementById('alc-l1').value) || 0;
+        var alcL4 = parseInt(document.getElementById('alc-l4').value) || 0;
+        var alcL7 = parseInt(document.getElementById('alc-l7').value) || 0;
+        var alcL63 = parseInt(document.getElementById('alc-l63').value) || 0;
+        var alcL105 = parseInt(document.getElementById('alc-l105').value) || 0;
 
         // Concejales Urbanos
-        var cuL1    = parseInt(document.getElementById('cu-l1').value) || 0;
-        var cuL4    = parseInt(document.getElementById('cu-l4').value) || 0;
-        var cuL7    = parseInt(document.getElementById('cu-l7').value) || 0;
+        var cuL1 = parseInt(document.getElementById('cu-l1').value) || 0;
+        var cuL4 = parseInt(document.getElementById('cu-l4').value) || 0;
+        var cuL7 = parseInt(document.getElementById('cu-l7').value) || 0;
         var cuL1718 = parseInt(document.getElementById('cu-l1718').value) || 0;
-        var cuL63   = parseInt(document.getElementById('cu-l63').value) || 0;
-        var cuL105  = parseInt(document.getElementById('cu-l105').value) || 0;
+        var cuL63 = parseInt(document.getElementById('cu-l63').value) || 0;
+        var cuL105 = parseInt(document.getElementById('cu-l105').value) || 0;
         var cuBlancos = parseInt(document.getElementById('cu-blancos').value) || 0;
-        var cuNulos   = parseInt(document.getElementById('cu-nulos').value) || 0;
+        var cuNulos = parseInt(document.getElementById('cu-nulos').value) || 0;
 
         // Concejales Rurales
-        var crL1    = parseInt(document.getElementById('cr-l1').value) || 0;
-        var crL4    = parseInt(document.getElementById('cr-l4').value) || 0;
-        var crL7    = parseInt(document.getElementById('cr-l7').value) || 0;
+        var crL1 = parseInt(document.getElementById('cr-l1').value) || 0;
+        var crL4 = parseInt(document.getElementById('cr-l4').value) || 0;
+        var crL7 = parseInt(document.getElementById('cr-l7').value) || 0;
         var crL1718 = parseInt(document.getElementById('cr-l1718').value) || 0;
-        var crL63   = parseInt(document.getElementById('cr-l63').value) || 0;
-        var crL105  = parseInt(document.getElementById('cr-l105').value) || 0;
+        var crL63 = parseInt(document.getElementById('cr-l63').value) || 0;
+        var crL105 = parseInt(document.getElementById('cr-l105').value) || 0;
         var crBlancos = parseInt(document.getElementById('cr-blancos').value) || 0;
-        var crNulos   = parseInt(document.getElementById('cr-nulos').value) || 0;
+        var crNulos = parseInt(document.getElementById('cr-nulos').value) || 0;
 
         if (!fileInput.files.length) { showToast('Debes adjuntar la evidencia del acta.', 'error'); return; }
         if (!currentUser) { showToast('Tu sesión ha expirado', 'error'); logout(); return; }
@@ -651,15 +666,15 @@ document.addEventListener('DOMContentLoaded', function () {
         var sum = votos + blancos + nulos;
         if (sum > total) {
             var msg = '⚠️ INCONSISTENCIA DETECTADA:\n' +
-                      'Votos (' + votos + ') + Blancos (' + blancos + ') + Nulos (' + nulos + ') = ' + sum + '\n' +
-                      'El Padrón es de ' + total + '.\n\n' +
-                      'Hay ' + (sum - total) + ' votos de más. ¿Deseas enviar esto con ALERTA ROJA de fraude/error?';
+                'Votos (' + votos + ') + Blancos (' + blancos + ') + Nulos (' + nulos + ') = ' + sum + '\n' +
+                'El Padrón es de ' + total + '.\n\n' +
+                'Hay ' + (sum - total) + ' votos de más. ¿Deseas enviar esto con ALERTA ROJA de fraude/error?';
             if (!confirm(msg)) return;
             observaciones = '[ALERTA: Inconsistencia Numérica] ' + observaciones;
         }
 
         btnSubmit.disabled = true;
-        btnSubmit.textContent = 'Obteniendo GPS y subiendo...';
+        btnSubmit.textContent = 'Enviando resultados...';
 
         var loc = await getLocation();
 
@@ -716,9 +731,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 existingId = chk.data.id;
             }
 
-            btnSubmit.textContent = 'Subiendo (comprimiendo)...';
+            btnSubmit.textContent = 'Procesando evidencia...';
             var publicUrl = await uploadFile(compressedFile);
-            
+
             var payload = {
                 establecimiento: establecimiento,
                 junta_numero: parseInt(junta),
@@ -755,10 +770,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (ins.error) throw ins.error;
                 showToast('Resultados enviados correctamente');
             }
-            
+
             e.target.reset();
             document.getElementById('genero-junta').value = '';
-            document.getElementById('file-name').textContent = 'Toca aquí para seleccionar un archivo';
+            document.getElementById('file-name').textContent = 'Seleccione o adjunte un archivo';
             document.querySelector('.file-upload-wrapper').classList.remove('has-file');
         } catch (err) {
             console.error('Error al subir:', err);
@@ -794,31 +809,31 @@ document.addEventListener('DOMContentLoaded', function () {
 
         var res = await supabase.from('alertas').select('*, usuarios(username)').eq('resuelta', false).order('created_at', { ascending: false });
         window._activeAlerts = res.data || [];
-        
+
         if (res.error || !res.data || res.data.length === 0) {
-            if(pnlBase) pnlBase.style.display = 'none';
-            if(pnlAdmin) pnlAdmin.style.display = 'none';
+            if (pnlBase) pnlBase.style.display = 'none';
+            if (pnlAdmin) pnlAdmin.style.display = 'none';
             return;
         }
 
         var htmlAlertas = '';
-        res.data.forEach(function(a) {
+        res.data.forEach(function (a) {
             var d = new Date(a.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             htmlAlertas += '<div style="background: white; padding: 10px 15px; border-radius: 8px; border-left: 5px solid var(--danger); display: flex; justify-content: space-between; align-items: center;">' +
                 '<div><strong>' + a.establecimiento + '</strong> (' + d + ')<br><span style="color:var(--text-muted); font-size:0.9rem;">' + a.mensaje + '</span></div>' +
                 '<button class="btn btn-secondary btn-small" onclick="window._resolverAlerta(\'' + a.id + '\')">Marcar Resuelta</button>' +
-            '</div>';
+                '</div>';
         });
 
-        if(pnlBase && lstBase) { pnlBase.style.display = 'block'; lstBase.innerHTML = htmlAlertas; }
-        if(pnlAdmin && lstAdmin) { pnlAdmin.style.display = 'block'; lstAdmin.innerHTML = htmlAlertas; }
+        if (pnlBase && lstBase) { pnlBase.style.display = 'block'; lstBase.innerHTML = htmlAlertas; }
+        if (pnlAdmin && lstAdmin) { pnlAdmin.style.display = 'block'; lstAdmin.innerHTML = htmlAlertas; }
 
         // Refrescar el mapa con las alertas actualizadas
         refreshSOSMap();
     }
 
-    window._resolverAlerta = async function(id) {
-        if(!confirm('¿Seguro que esta emergencia fue resuelta?')) return;
+    window._resolverAlerta = async function (id) {
+        if (!confirm('¿Seguro que esta emergencia fue resuelta?')) return;
         await supabase.from('alertas').update({ resuelta: true }).eq('id', id);
         fetchAlertasActivas();
     };
@@ -827,7 +842,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var html = '';
         for (var i = 0; i < 5; i++) {
             html += '<tr class="animate-row" style="animation-delay:' + (i * 50) + 'ms">';
-            for(var j=0; j<cols; j++){
+            for (var j = 0; j < cols; j++) {
                 html += '<td><div class="skeleton skeleton-row"></div></td>';
             }
             html += '</tr>';
@@ -838,7 +853,7 @@ document.addEventListener('DOMContentLoaded', function () {
     async function fetchDashboardData() {
         var tbody = document.getElementById('registros-tbody');
         if (tbody) tbody.innerHTML = getSkeletonTableRows(6);
-        
+
         try {
             var [res, asistRes] = await Promise.all([
                 supabase.from('votos').select('*, usuarios(username)').order('created_at', { ascending: false }),
@@ -847,18 +862,18 @@ document.addEventListener('DOMContentLoaded', function () {
             if (res.error) throw res.error;
             baseData = res.data || [];
             window._latestAsistencias = asistRes.data || [];
-            
+
             // Search filter
             var searchTerm = document.getElementById('base-search-votos') ? document.getElementById('base-search-votos').value.toLowerCase() : '';
             if (searchTerm) {
-                baseFiltered = baseData.filter(function(r) {
+                baseFiltered = baseData.filter(function (r) {
                     var text = ('Mesa ' + r.junta_numero + ' ' + (r.establecimiento || '') + ' ' + (r.observaciones || '')).toLowerCase();
                     return text.includes(searchTerm);
                 });
             } else {
                 baseFiltered = baseData.slice();
             }
-            
+
             basePage = 1; // reset page on new fetch
             updateBaseStats(baseData);
             renderDashboardTable();
@@ -870,10 +885,10 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function updateBaseStats(records) {
-        var totalVotos = records.reduce(function(s, r) { return s + (r.cantidad_votos || 0); }, 0);
+        var totalVotos = records.reduce(function (s, r) { return s + (r.cantidad_votos || 0); }, 0);
         animateNumber('total-votos', totalVotos);
         animateNumber('total-mesas', records.length);
-        
+
         // Progress bar
         var progressPercent = Math.min(100, Math.round((records.length / TOTAL_JUNTAS) * 100));
         var pText = document.getElementById('base-progress-text');
@@ -890,12 +905,12 @@ document.addEventListener('DOMContentLoaded', function () {
     // ================================================
     var _currentTab = 'alcalde';
 
-    window._switchTab = function(tab) {
+    window._switchTab = function (tab) {
         _currentTab = tab;
-        var panels = ['alcalde','prefecto','cu','cr'];
-        panels.forEach(function(p) {
+        var panels = ['alcalde', 'prefecto', 'cu', 'cr'];
+        panels.forEach(function (p) {
             var panel = document.getElementById('panel-' + p);
-            var btn   = document.getElementById('tab-' + p);
+            var btn = document.getElementById('tab-' + p);
             if (!panel || !btn) return;
             if (p === tab) {
                 panel.style.display = 'block';
@@ -921,30 +936,30 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!thead) return;
         var configs = {
             alcalde: [
-                { label: 'Fabián (L17-18)', color: '#3b82f6' },
+                { label: 'Fabián (L17-18)', color: 'var(--text)' },
                 { label: 'L1 Lucero' }, { label: 'L4 Ponce' }, { label: 'L7 Jácome' },
                 { label: 'L63 Castillo' }, { label: 'L105 Proaño' },
-                { label: '⚪ Blancos' }, { label: '❌ Nulos' }
+                { label: 'Blancos' }, { label: 'Nulos' }
             ],
             prefecto: [
                 { label: 'L4 Romo' }, { label: 'L7 Poso' }, { label: 'L63 J. Robles' },
-                { label: '⚪ Blancos' }, { label: '❌ Nulos' }
+                { label: 'Blancos' }, { label: 'Nulos' }
             ],
             cu: [
                 { label: 'L1' }, { label: 'L4' }, { label: 'L7' },
-                { label: 'L17-18', color: '#3b82f6' }, { label: 'L63' }, { label: 'L105' },
-                { label: '⚪ Blancos' }, { label: '❌ Nulos' }
+                { label: 'L17-18', color: 'var(--text)' }, { label: 'L63' }, { label: 'L105' },
+                { label: 'Blancos' }, { label: 'Nulos' }
             ],
             cr: [
                 { label: 'L1' }, { label: 'L4' }, { label: 'L7' },
-                { label: 'L17-18', color: '#3b82f6' }, { label: 'L63' }, { label: 'L105' },
-                { label: '⚪ Blancos' }, { label: '❌ Nulos' }
+                { label: 'L17-18', color: 'var(--text)' }, { label: 'L63' }, { label: 'L105' },
+                { label: 'Blancos' }, { label: 'Nulos' }
             ]
         };
         var cols = configs[tab] || configs.alcalde;
         var colspan = cols.length + 4; // mesa + hora + gps + acta
         thead.innerHTML = '<th>Mesa / Establ.</th>' +
-            cols.map(function(c) {
+            cols.map(function (c) {
                 return '<th' + (c.color ? ' style="color:' + c.color + '; font-weight:900;"' : '') + '>' + c.label + '</th>';
             }).join('') +
             '<th>Hora</th><th>GPS</th><th>Acta</th>';
@@ -953,43 +968,43 @@ document.addEventListener('DOMContentLoaded', function () {
     function renderScoreboard(records) {
         var alcalde = [
             { label: 'Fabián Robles', sub: 'Lista 17-18', color: '#3b82f6', key: 'cantidad_votos', highlight: true },
-            { label: 'Raúl Lucero',    sub: 'Lista 1',     color: '#ef4444', key: 'alc_l1' },
-            { label: 'Andrés Ponce',   sub: 'Lista 4',     color: '#f59e0b', key: 'alc_l4' },
-            { label: 'Gabriel Jácome', sub: 'Lista 7',     color: '#10b981', key: 'alc_l7' },
-            { label: 'Rubén Castillo', sub: 'Lista 63',    color: '#8b5cf6', key: 'alc_l63' },
-            { label: 'Javier Proaño', sub: 'Lista 105',   color: '#ec4899', key: 'alc_l105' },
+            { label: 'Raúl Lucero', sub: 'Lista 1', color: '#ef4444', key: 'alc_l1' },
+            { label: 'Andrés Ponce', sub: 'Lista 4', color: '#f59e0b', key: 'alc_l4' },
+            { label: 'Gabriel Jácome', sub: 'Lista 7', color: '#10b981', key: 'alc_l7' },
+            { label: 'Rubén Castillo', sub: 'Lista 63', color: '#8b5cf6', key: 'alc_l63' },
+            { label: 'Javier Proaño', sub: 'Lista 105', color: '#ec4899', key: 'alc_l105' },
         ];
         var prefecto = [
-            { label: 'Edison Romo',  sub: 'Lista 4',  color: '#f59e0b', key: 'pref_l4' },
-            { label: 'Lucia Poso',   sub: 'Lista 7',  color: '#10b981', key: 'pref_l7' },
+            { label: 'Edison Romo', sub: 'Lista 4', color: '#f59e0b', key: 'pref_l4' },
+            { label: 'Lucia Poso', sub: 'Lista 7', color: '#10b981', key: 'pref_l7' },
             { label: 'Julio Robles', sub: 'Lista 63', color: '#8b5cf6', key: 'pref_l63' },
         ];
         var concUrb = [
-            { label: 'Lista 1',     color: '#ef4444', key: 'cu_l1' },
-            { label: 'Lista 4',     color: '#f59e0b', key: 'cu_l4' },
-            { label: 'Lista 7',     color: '#10b981', key: 'cu_l7' },
+            { label: 'Lista 1', color: '#ef4444', key: 'cu_l1' },
+            { label: 'Lista 4', color: '#f59e0b', key: 'cu_l4' },
+            { label: 'Lista 7', color: '#10b981', key: 'cu_l7' },
             { label: 'Lista 17-18', color: '#3b82f6', key: 'cu_l1718', highlight: true },
-            { label: 'Lista 63',    color: '#8b5cf6', key: 'cu_l63' },
-            { label: 'Lista 105',   color: '#ec4899', key: 'cu_l105' },
+            { label: 'Lista 63', color: '#8b5cf6', key: 'cu_l63' },
+            { label: 'Lista 105', color: '#ec4899', key: 'cu_l105' },
         ];
         var concRur = [
-            { label: 'Lista 1',     color: '#ef4444', key: 'cr_l1' },
-            { label: 'Lista 4',     color: '#f59e0b', key: 'cr_l4' },
-            { label: 'Lista 7',     color: '#10b981', key: 'cr_l7' },
+            { label: 'Lista 1', color: '#ef4444', key: 'cr_l1' },
+            { label: 'Lista 4', color: '#f59e0b', key: 'cr_l4' },
+            { label: 'Lista 7', color: '#10b981', key: 'cr_l7' },
             { label: 'Lista 17-18', color: '#3b82f6', key: 'cr_l1718', highlight: true },
-            { label: 'Lista 63',    color: '#8b5cf6', key: 'cr_l63' },
-            { label: 'Lista 105',   color: '#ec4899', key: 'cr_l105' },
+            { label: 'Lista 63', color: '#8b5cf6', key: 'cr_l63' },
+            { label: 'Lista 105', color: '#ec4899', key: 'cr_l105' },
         ];
 
         function buildBar(containerId, candidates) {
             var el = document.getElementById(containerId);
             if (!el) return;
-            var totals = candidates.map(function(c) {
-                return records.reduce(function(s, r) { return s + (r[c.key] || 0); }, 0);
+            var totals = candidates.map(function (c) {
+                return records.reduce(function (s, r) { return s + (r[c.key] || 0); }, 0);
             });
             var max = Math.max.apply(null, totals) || 1;
             el.innerHTML = '';
-            candidates.forEach(function(c, i) {
+            candidates.forEach(function (c, i) {
                 var pct = Math.round((totals[i] / max) * 100);
                 var border = c.highlight ? '2px solid ' + c.color : '1px solid var(--surface-border)';
                 el.innerHTML += `
@@ -1015,7 +1030,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var tbody = document.getElementById('registros-tbody');
         if (!tbody) return;
         tbody.innerHTML = '';
-        
+
         if (baseFiltered.length === 0) {
             tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding:20px; color:var(--text-muted); font-style:italic;">No hay registros encontrados.</td></tr>';
             updatePagination('votos', 1, 1);
@@ -1025,24 +1040,24 @@ document.addEventListener('DOMContentLoaded', function () {
         var totalPages = Math.ceil(baseFiltered.length / PAGE_SIZE);
         if (basePage > totalPages) basePage = totalPages;
         if (basePage < 1) basePage = 1;
-        
+
         var start = (basePage - 1) * PAGE_SIZE;
         var end = start + PAGE_SIZE;
         var pageData = baseFiltered.slice(start, end);
 
         var tab = _currentTab || 'alcalde';
 
-        pageData.forEach(function(rec, idx) {
+        pageData.forEach(function (rec, idx) {
             var t = new Date(rec.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             var genText = rec.genero === 'Masculino' ? ' (M)' : (rec.genero === 'Femenino' ? ' (F)' : '');
 
             var mapLink = (rec.latitud && rec.longitud)
-                ? '<a href="https://www.google.com/maps/search/?api=1&query=' + rec.latitud + ',' + rec.longitud + '" target="_blank" style="color:var(--primary); font-size:1.2rem;" title="Ver en Mapa">📍</a>'
+                ? '<a href="https://www.google.com/maps/search/?api=1&query=' + rec.latitud + ',' + rec.longitud + '" target="_blank" style="color:var(--text); font-size:0.78rem; font-weight:600; text-decoration:underline;" title="Ver en Mapa">Mapa</a>'
                 : '<span style="color:var(--text-muted); font-size:0.8rem;">—</span>';
 
             var recB64 = btoa(encodeURIComponent(JSON.stringify(rec)));
             var actaBtn = '<div style="display:flex;gap:4px;"><button class="btn-view-doc" style="flex:1;" onclick="window._openModal(\'' + rec.evidencia_url + '\')">Ver Acta</button>' +
-                '<button class="btn btn-danger btn-small" style="padding:4px 8px; font-size:0.75rem; border-radius:6px;" onclick="window._generateImpugnacion(\'' + recB64 + '\')" title="Generar Impugnación">📄 Impugnar</button></div>';
+                '<button class="btn btn-danger btn-small" style="padding:4px 8px; font-size:0.75rem; border-radius:4px;" onclick="window._generateImpugnacion(\'' + recB64 + '\')" title="Generar Impugnación">Impugnar</button></div>';
 
             var mesaCell = '<td><strong>Mesa ' + rec.junta_numero + genText + '</strong><br><span style="color:var(--text-muted);font-size:0.75rem;">' + (rec.establecimiento || '—') + '</span></td>';
             var timeCell = '<td style="color:var(--text-muted);font-size:0.85rem;">' + t + '</td>';
@@ -1108,17 +1123,17 @@ document.addEventListener('DOMContentLoaded', function () {
         var pPrev = document.getElementById(prefix + '-prev');
         var pNext = document.getElementById(prefix + '-next');
         if (!pInfo || !pPrev || !pNext) return;
-        
+
         pInfo.textContent = 'Página ' + current + ' de ' + total;
         pPrev.disabled = current <= 1;
         pNext.disabled = current >= total;
-        
-        pPrev.onclick = function() {
+
+        pPrev.onclick = function () {
             if (prefix === 'votos') { basePage--; renderDashboardTable(); }
             if (prefix === 'users') { usersPage--; renderUsersTable(); }
             if (prefix === 'admin-votos') { adminVotosPage--; renderAdminDashboardTable(); }
         };
-        pNext.onclick = function() {
+        pNext.onclick = function () {
             if (prefix === 'votos') { basePage++; renderDashboardTable(); }
             if (prefix === 'users') { usersPage++; renderUsersTable(); }
             if (prefix === 'admin-votos') { adminVotosPage++; renderAdminDashboardTable(); }
@@ -1128,9 +1143,9 @@ document.addEventListener('DOMContentLoaded', function () {
     // Setup base search listener
     var baseSearchInput = document.getElementById('base-search-votos');
     if (baseSearchInput) {
-        baseSearchInput.addEventListener('input', function() {
+        baseSearchInput.addEventListener('input', function () {
             var term = this.value.toLowerCase();
-            baseFiltered = baseData.filter(function(r) {
+            baseFiltered = baseData.filter(function (r) {
                 var text = ('Mesa ' + r.junta_numero + ' ' + (r.genero || '') + ' ' + (r.establecimiento || '') + ' ' + (r.observaciones || '')).toLowerCase();
                 return text.includes(term);
             });
@@ -1139,7 +1154,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    window._exportarExcelAvanzado = async function() {
+    window._exportarExcelAvanzado = async function () {
         if (typeof ExcelJS === 'undefined' || typeof saveAs === 'undefined') {
             showToast('Librerías Excel no cargadas aún.', 'error'); return;
         }
@@ -1147,7 +1162,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         var btn = document.querySelector('button[onclick="window._exportarExcelAvanzado()"]');
         var oldText = btn ? btn.textContent : 'Exportar Excel';
-        if(btn) { btn.disabled = true; btn.textContent = 'Generando...'; }
+        if (btn) { btn.disabled = true; btn.textContent = 'Generando...'; }
 
         try {
             var wb = new ExcelJS.Workbook();
@@ -1162,9 +1177,9 @@ document.addEventListener('DOMContentLoaded', function () {
             ws1.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
             ws1.mergeCells('A1:E1');
 
-            var totalVotos = baseFiltered.reduce(function(s, r) { return s + r.cantidad_votos; }, 0);
-            var totalBlancos = baseFiltered.reduce(function(s, r) { return s + (r.votos_blancos || 0); }, 0);
-            var totalNulos = baseFiltered.reduce(function(s, r) { return s + (r.votos_nulos || 0); }, 0);
+            var totalVotos = baseFiltered.reduce(function (s, r) { return s + r.cantidad_votos; }, 0);
+            var totalBlancos = baseFiltered.reduce(function (s, r) { return s + (r.votos_blancos || 0); }, 0);
+            var totalNulos = baseFiltered.reduce(function (s, r) { return s + (r.votos_nulos || 0); }, 0);
 
             ws1.getCell('A3').value = 'Total Votos Fabián:';
             ws1.getCell('B3').value = totalVotos;
@@ -1238,7 +1253,7 @@ document.addEventListener('DOMContentLoaded', function () {
             ws2.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2563EB' } };
             ws2.autoFilter = 'A1:M1';
 
-            baseFiltered.forEach(function(r) {
+            baseFiltered.forEach(function (r) {
                 var usrName = (r.usuarios && r.usuarios.username) ? r.usuarios.username : 'Desconocido';
                 ws2.addRow({
                     usr: usrName,
@@ -1275,7 +1290,7 @@ document.addEventListener('DOMContentLoaded', function () {
             console.error('Error ExcelJS:', e);
             showToast('Error al generar Excel: ' + e.message, 'error');
         } finally {
-            if(btn) { btn.disabled = false; btn.textContent = oldText; }
+            if (btn) { btn.disabled = false; btn.textContent = oldText; }
         }
     };
 
@@ -1284,13 +1299,13 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!records || records.length === 0) return;
         var tickerHTML = '';
         var recent = records.slice(0, 10);
-        recent.forEach(function(r) {
+        recent.forEach(function (r) {
             var estText = r.establecimiento ? ' (' + r.establecimiento + ')' : '';
             var obsIcon = r.observaciones ? ' ⚠️ Novedad' : '';
             var genIcon = r.genero === 'Masculino' ? '♂️ ' : (r.genero === 'Femenino' ? '♀️ ' : '');
             tickerHTML += '<span class="ticker-item">🟢 Mesa ' + r.junta_numero + ' ' + genIcon + estText + ' reporta <strong>' + r.cantidad_votos + ' votos</strong>' + obsIcon + '</span> • ';
         });
-        
+
         var tBase = document.getElementById('base-ticker-content');
         var tAdmin = document.getElementById('admin-ticker-content');
         if (tBase) tBase.innerHTML = tickerHTML;
@@ -1306,7 +1321,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var obj = document.getElementById(id);
         if (!obj) return;
         var dur = 1000, ts = null;
-        var step = function(t) {
+        var step = function (t) {
             if (!ts) ts = t;
             var p = Math.min((t - ts) / dur, 1);
             obj.innerHTML = Math.floor((1 - Math.pow(1 - p, 4)) * end);
@@ -1315,7 +1330,7 @@ document.addEventListener('DOMContentLoaded', function () {
         window.requestAnimationFrame(step);
     }
 
-    window._openModal = function(url) {
+    window._openModal = function (url) {
         var mb = document.getElementById('modal-body-content');
         mb.innerHTML = '';
         if (url.toLowerCase().includes('.pdf')) {
@@ -1328,16 +1343,16 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('modal-evidencia').classList.add('active');
     };
 
-    window._closeModal = function() {
+    window._closeModal = function () {
         document.getElementById('modal-evidencia').classList.remove('active');
-        setTimeout(function() { document.getElementById('modal-body-content').innerHTML = ''; }, 300);
+        setTimeout(function () { document.getElementById('modal-body-content').innerHTML = ''; }, 300);
     };
 
     function showToast(msg, type) {
         var t = document.getElementById('toast');
         t.textContent = msg;
         t.className = 'toast show ' + (type || 'success');
-        setTimeout(function() { t.className = 'toast'; }, 3000);
+        setTimeout(function () { t.className = 'toast'; }, 3000);
     }
 
     window.app = { logout: logout };
@@ -1355,11 +1370,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Tabs Scoreboard Admin
     var _admCurrentTab = 'alcalde';
-    window._admSwitchTab = function(tab) {
+    window._admSwitchTab = function (tab) {
         _admCurrentTab = tab;
-        ['alcalde','prefecto','cu','cr'].forEach(function(p) {
+        ['alcalde', 'prefecto', 'cu', 'cr'].forEach(function (p) {
             var panel = document.getElementById('adm-panel-' + p);
-            var btn   = document.getElementById('adm-tab-' + p);
+            var btn = document.getElementById('adm-tab-' + p);
             if (!panel || !btn) return;
             if (p === tab) {
                 panel.style.display = 'block';
@@ -1379,9 +1394,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Tabs Tabla Admin
     var _admTableCurrentTab = 'alcalde';
-    window._admTableTab = function(tab) {
+    window._admTableTab = function (tab) {
         _admTableCurrentTab = tab;
-        ['alcalde','prefecto','cu','cr'].forEach(function(p) {
+        ['alcalde', 'prefecto', 'cu', 'cr'].forEach(function (p) {
             var btn = document.getElementById('adm-ttab-' + p);
             if (!btn) return;
             if (p === tab) {
@@ -1403,111 +1418,111 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!thead) return;
         var configs = {
             alcalde: [
-                { label: 'Fabián (L17-18)', color: '#3b82f6' },
+                { label: 'Fabián (L17-18)', color: 'var(--text)' },
                 { label: 'L1 Lucero' }, { label: 'L4 Ponce' }, { label: 'L7 Jácome' },
                 { label: 'L63 Cast.' }, { label: 'L105 Proaño' },
-                { label: '⚪ Bl.' }, { label: '❌ Nul.' }
+                { label: 'Blancos' }, { label: 'Nulos' }
             ],
             prefecto: [
                 { label: 'L4 Romo' }, { label: 'L7 Poso' }, { label: 'L63 Robles' },
-                { label: '⚪ Bl.' }, { label: '❌ Nul.' }
+                { label: 'Blancos' }, { label: 'Nulos' }
             ],
             cu: [
-                { label: 'L1' }, { label: 'L4' }, { label: 'L7' }, { label: 'L17-18', color: '#3b82f6' },
-                { label: 'L63' }, { label: 'L105' }, { label: '⚪ Bl.' }, { label: '❌ Nul.' }
+                { label: 'L1' }, { label: 'L4' }, { label: 'L7' }, { label: 'L17-18', color: 'var(--text)' },
+                { label: 'L63' }, { label: 'L105' }, { label: 'Blancos' }, { label: 'Nulos' }
             ],
             cr: [
-                { label: 'L1' }, { label: 'L4' }, { label: 'L7' }, { label: 'L17-18', color: '#3b82f6' },
-                { label: 'L63' }, { label: 'L105' }, { label: '⚪ Bl.' }, { label: '❌ Nul.' }
+                { label: 'L1' }, { label: 'L4' }, { label: 'L7' }, { label: 'L17-18', color: 'var(--text)' },
+                { label: 'L63' }, { label: 'L105' }, { label: 'Blancos' }, { label: 'Nulos' }
             ]
         };
         var c = configs[tab] || configs.alcalde;
         var html = '<th>Mesa / Establ.</th>';
-        c.forEach(function(col) {
-            var st = col.color ? ' style="color:'+col.color+'; font-weight:900;"' : '';
-            html += '<th'+st+'>' + col.label + '</th>';
+        c.forEach(function (col) {
+            var st = col.color ? ' style="color:' + col.color + '; font-weight:900;"' : '';
+            html += '<th' + st + '>' + col.label + '</th>';
         });
         html += '<th>Padrón</th><th>Hora</th><th>GPS</th><th>Acta</th><th>Usuario</th>';
         thead.innerHTML = html;
     }
 
     function renderAdminScoreboard(records) {
-        var createBars = function(containerId, barsData, maxVal) {
+        var createBars = function (containerId, barsData, maxVal) {
             var container = document.getElementById(containerId);
             if (!container) return;
             var html = '';
-            barsData.forEach(function(b) {
+            barsData.forEach(function (b) {
                 var pct = maxVal > 0 ? (b.val / maxVal) * 100 : 0;
                 var color = b.color || '#3b82f6';
                 html += '<div style="margin-bottom:6px;">' +
                     '<div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:600; margin-bottom:2px; color:var(--text);">' +
-                        '<span>' + b.label + '</span><span>' + b.val.toLocaleString() + '</span>' +
+                    '<span>' + b.label + '</span><span>' + b.val.toLocaleString() + '</span>' +
                     '</div>' +
                     '<div style="height:6px; background:var(--surface-border); border-radius:3px; overflow:hidden;">' +
-                        '<div style="height:100%; width:' + pct + '%; background:' + color + '; border-radius:3px;"></div>' +
+                    '<div style="height:100%; width:' + pct + '%; background:' + color + '; border-radius:3px;"></div>' +
                     '</div>' +
-                '</div>';
+                    '</div>';
             });
             container.innerHTML = html;
         };
 
-        var alc_f = records.reduce(function(s,r){return s+(r.cantidad_votos||0);},0);
-        var alc_1 = records.reduce(function(s,r){return s+(r.alc_l1||0);},0);
-        var alc_4 = records.reduce(function(s,r){return s+(r.alc_l4||0);},0);
-        var alc_7 = records.reduce(function(s,r){return s+(r.alc_l7||0);},0);
-        var alc_63 = records.reduce(function(s,r){return s+(r.alc_l63||0);},0);
-        var alc_105 = records.reduce(function(s,r){return s+(r.alc_l105||0);},0);
+        var alc_f = records.reduce(function (s, r) { return s + (r.cantidad_votos || 0); }, 0);
+        var alc_1 = records.reduce(function (s, r) { return s + (r.alc_l1 || 0); }, 0);
+        var alc_4 = records.reduce(function (s, r) { return s + (r.alc_l4 || 0); }, 0);
+        var alc_7 = records.reduce(function (s, r) { return s + (r.alc_l7 || 0); }, 0);
+        var alc_63 = records.reduce(function (s, r) { return s + (r.alc_l63 || 0); }, 0);
+        var alc_105 = records.reduce(function (s, r) { return s + (r.alc_l105 || 0); }, 0);
         var maxAlc = Math.max(alc_f, alc_1, alc_4, alc_7, alc_63, alc_105) || 1;
 
         createBars('adm-scores-alcalde', [
-            { label:'Fabián (17-18)', val:alc_f, color:'#3b82f6' },
-            { label:'Lucero (1)', val:alc_1, color:'#dc2626' },
-            { label:'Ponce (4)', val:alc_4, color:'#d97706' },
-            { label:'Jácome (7)', val:alc_7, color:'#059669' },
-            { label:'Castillo (63)', val:alc_63, color:'#7c3aed' },
-            { label:'Proaño (105)', val:alc_105, color:'#db2777' }
+            { label: 'Fabián (17-18)', val: alc_f, color: '#3b82f6' },
+            { label: 'Lucero (1)', val: alc_1, color: '#dc2626' },
+            { label: 'Ponce (4)', val: alc_4, color: '#d97706' },
+            { label: 'Jácome (7)', val: alc_7, color: '#059669' },
+            { label: 'Castillo (63)', val: alc_63, color: '#7c3aed' },
+            { label: 'Proaño (105)', val: alc_105, color: '#db2777' }
         ], maxAlc);
 
-        var pref_4 = records.reduce(function(s,r){return s+(r.pref_l4||0);},0);
-        var pref_7 = records.reduce(function(s,r){return s+(r.pref_l7||0);},0);
-        var pref_63 = records.reduce(function(s,r){return s+(r.pref_l63||0);},0);
+        var pref_4 = records.reduce(function (s, r) { return s + (r.pref_l4 || 0); }, 0);
+        var pref_7 = records.reduce(function (s, r) { return s + (r.pref_l7 || 0); }, 0);
+        var pref_63 = records.reduce(function (s, r) { return s + (r.pref_l63 || 0); }, 0);
         var maxPref = Math.max(pref_4, pref_7, pref_63) || 1;
         createBars('adm-scores-prefecto', [
-            { label:'Romo (4)', val:pref_4, color:'#d97706' },
-            { label:'Poso (7)', val:pref_7, color:'#059669' },
-            { label:'Robles (63)', val:pref_63, color:'#7c3aed' }
+            { label: 'Romo (4)', val: pref_4, color: '#d97706' },
+            { label: 'Poso (7)', val: pref_7, color: '#059669' },
+            { label: 'Robles (63)', val: pref_63, color: '#7c3aed' }
         ], maxPref);
 
-        var cu_1 = records.reduce(function(s,r){return s+(r.cu_l1||0);},0);
-        var cu_4 = records.reduce(function(s,r){return s+(r.cu_l4||0);},0);
-        var cu_7 = records.reduce(function(s,r){return s+(r.cu_l7||0);},0);
-        var cu_17 = records.reduce(function(s,r){return s+(r.cu_l1718||0);},0);
-        var cu_63 = records.reduce(function(s,r){return s+(r.cu_l63||0);},0);
-        var cu_105 = records.reduce(function(s,r){return s+(r.cu_l105||0);},0);
+        var cu_1 = records.reduce(function (s, r) { return s + (r.cu_l1 || 0); }, 0);
+        var cu_4 = records.reduce(function (s, r) { return s + (r.cu_l4 || 0); }, 0);
+        var cu_7 = records.reduce(function (s, r) { return s + (r.cu_l7 || 0); }, 0);
+        var cu_17 = records.reduce(function (s, r) { return s + (r.cu_l1718 || 0); }, 0);
+        var cu_63 = records.reduce(function (s, r) { return s + (r.cu_l63 || 0); }, 0);
+        var cu_105 = records.reduce(function (s, r) { return s + (r.cu_l105 || 0); }, 0);
         var maxCu = Math.max(cu_1, cu_4, cu_7, cu_17, cu_63, cu_105) || 1;
         createBars('adm-scores-cu', [
-            { label:'Lista 1', val:cu_1, color:'#dc2626' },
-            { label:'Lista 4', val:cu_4, color:'#d97706' },
-            { label:'Lista 7', val:cu_7, color:'#059669' },
-            { label:'Lista 17-18', val:cu_17, color:'#3b82f6' },
-            { label:'Lista 63', val:cu_63, color:'#7c3aed' },
-            { label:'Lista 105', val:cu_105, color:'#db2777' }
+            { label: 'Lista 1', val: cu_1, color: '#dc2626' },
+            { label: 'Lista 4', val: cu_4, color: '#d97706' },
+            { label: 'Lista 7', val: cu_7, color: '#059669' },
+            { label: 'Lista 17-18', val: cu_17, color: '#3b82f6' },
+            { label: 'Lista 63', val: cu_63, color: '#7c3aed' },
+            { label: 'Lista 105', val: cu_105, color: '#db2777' }
         ], maxCu);
 
-        var cr_1 = records.reduce(function(s,r){return s+(r.cr_l1||0);},0);
-        var cr_4 = records.reduce(function(s,r){return s+(r.cr_l4||0);},0);
-        var cr_7 = records.reduce(function(s,r){return s+(r.cr_l7||0);},0);
-        var cr_17 = records.reduce(function(s,r){return s+(r.cr_l1718||0);},0);
-        var cr_63 = records.reduce(function(s,r){return s+(r.cr_l63||0);},0);
-        var cr_105 = records.reduce(function(s,r){return s+(r.cr_l105||0);},0);
+        var cr_1 = records.reduce(function (s, r) { return s + (r.cr_l1 || 0); }, 0);
+        var cr_4 = records.reduce(function (s, r) { return s + (r.cr_l4 || 0); }, 0);
+        var cr_7 = records.reduce(function (s, r) { return s + (r.cr_l7 || 0); }, 0);
+        var cr_17 = records.reduce(function (s, r) { return s + (r.cr_l1718 || 0); }, 0);
+        var cr_63 = records.reduce(function (s, r) { return s + (r.cr_l63 || 0); }, 0);
+        var cr_105 = records.reduce(function (s, r) { return s + (r.cr_l105 || 0); }, 0);
         var maxCr = Math.max(cr_1, cr_4, cr_7, cr_17, cr_63, cr_105) || 1;
         createBars('adm-scores-cr', [
-            { label:'Lista 1', val:cr_1, color:'#dc2626' },
-            { label:'Lista 4', val:cr_4, color:'#d97706' },
-            { label:'Lista 7', val:cr_7, color:'#059669' },
-            { label:'Lista 17-18', val:cr_17, color:'#3b82f6' },
-            { label:'Lista 63', val:cr_63, color:'#7c3aed' },
-            { label:'Lista 105', val:cr_105, color:'#db2777' }
+            { label: 'Lista 1', val: cr_1, color: '#dc2626' },
+            { label: 'Lista 4', val: cr_4, color: '#d97706' },
+            { label: 'Lista 7', val: cr_7, color: '#059669' },
+            { label: 'Lista 17-18', val: cr_17, color: '#3b82f6' },
+            { label: 'Lista 63', val: cr_63, color: '#7c3aed' },
+            { label: 'Lista 105', val: cr_105, color: '#db2777' }
         ], maxCr);
     }
 
@@ -1529,19 +1544,19 @@ document.addEventListener('DOMContentLoaded', function () {
         tbody.innerHTML = '';
         var tab = _admTableCurrentTab;
 
-        pageData.forEach(function(rec, idx) {
+        pageData.forEach(function (rec, idx) {
             var d = new Date(rec.created_at);
             var timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            var gen = rec.genero === 'Masculino' ? '♂️' : (rec.genero === 'Femenino' ? '♀️' : '');
+            var gen = rec.genero === 'Masculino' ? '(M)' : (rec.genero === 'Femenino' ? '(F)' : '');
             var est = rec.establecimiento ? '<br><span style="font-size:0.75rem; color:var(--text-muted);">' + rec.establecimiento + '</span>' : '';
             var userStr = rec.usuarios && rec.usuarios.username ? rec.usuarios.username : '—';
-            
+
             var mesaCell = '<td><div style="font-weight:700;">Mesa ' + rec.junta_numero + ' ' + gen + '</div>' + est + '</td>';
             var timeCell = '<td>' + (rec.total_sufragantes || 0) + '</td><td>' + timeStr + '</td>';
-            var mapLink = rec.latitud && rec.longitud ? '<a href="https://www.google.com/maps?q=' + rec.latitud + ',' + rec.longitud + '" target="_blank" style="text-decoration:none;" title="Ver en Mapa">📍</a>' : '—';
-            
+            var mapLink = rec.latitud && rec.longitud ? '<a href="https://www.google.com/maps?q=' + rec.latitud + ',' + rec.longitud + '" target="_blank" style="color:var(--text); font-size:0.78rem; font-weight:600; text-decoration:underline;" title="Ver en Mapa">Mapa</a>' : '—';
+
             var recB64 = btoa(encodeURIComponent(JSON.stringify(rec)));
-            var impBtn = '<button class="btn btn-danger btn-small" onclick="window._generateImpugnacion(\'' + recB64 + '\')" style="padding:4px 8px; font-size:0.75rem; margin-left:4px;" title="Generar Impugnación">📄 Impugnar</button>';
+            var impBtn = '<button class="btn btn-danger btn-small" onclick="window._generateImpugnacion(\'' + recB64 + '\')" style="padding:4px 8px; font-size:0.74rem; margin-left:4px;" title="Generar Impugnación">Impugnar</button>';
             var actaBtn = rec.evidencia_url ? '<button class="btn btn-secondary btn-small" onclick="window._openModal(\'' + rec.evidencia_url + '\')" style="padding:4px 8px; font-size:0.75rem;">Ver</button>' + impBtn : impBtn;
 
             var dataCells = '';
@@ -1598,12 +1613,12 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // Listener de búsqueda admin
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function () {
         var adminSearch = document.getElementById('admin-search-votos');
         if (adminSearch) {
-            adminSearch.addEventListener('input', function() {
+            adminSearch.addEventListener('input', function () {
                 var term = this.value.toLowerCase();
-                adminVotosFiltered = adminVotosData.filter(function(r) {
+                adminVotosFiltered = adminVotosData.filter(function (r) {
                     var uName = (r.usuarios && r.usuarios.username) ? r.usuarios.username : '';
                     var text = ('Mesa ' + r.junta_numero + ' ' + (r.genero || '') + ' ' + (r.establecimiento || '') + ' ' + (r.observaciones || '') + ' ' + uName).toLowerCase();
                     return text.includes(term);
@@ -1614,13 +1629,13 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    window._clearFilter = function() {
+    window._clearFilter = function () {
         globalAdminFilter = null;
         document.getElementById('btn-clear-filter').style.display = 'none';
         renderAdminDashboard();
     };
 
-    window._setFilter = function(est) {
+    window._setFilter = function (est) {
         globalAdminFilter = est;
         document.getElementById('btn-clear-filter').style.display = 'inline-block';
         renderAdminDashboard();
@@ -1629,7 +1644,7 @@ document.addEventListener('DOMContentLoaded', function () {
     async function fetchAdminData() {
         var usersTbody = document.getElementById('users-tbody');
         if (usersTbody) usersTbody.innerHTML = getSkeletonTableRows(3);
-        
+
         try {
             var [votosRes, usersRes, asistRes] = await Promise.all([
                 supabase.from('votos').select('*, usuarios(username)').order('created_at', { ascending: false }),
@@ -1642,21 +1657,21 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!votosRes.error) {
                 var dataToRender = votosRes.data;
                 if (globalAdminFilter) {
-                    dataToRender = dataToRender.filter(function(r) { return r.establecimiento === globalAdminFilter; });
+                    dataToRender = dataToRender.filter(function (r) { return r.establecimiento === globalAdminFilter; });
                 }
 
-                var totalVotos = dataToRender.reduce(function(s, r) { return s + r.cantidad_votos; }, 0);
+                var totalVotos = dataToRender.reduce(function (s, r) { return s + r.cantidad_votos; }, 0);
                 document.getElementById('admin-total-votos').textContent = totalVotos.toLocaleString();
                 document.getElementById('admin-total-mesas').textContent = dataToRender.length;
-                
-                var totalBlancos = dataToRender.reduce(function(s, r) { return s + (r.votos_blancos || 0); }, 0);
-                var totalNulos = dataToRender.reduce(function(s, r) { return s + (r.votos_nulos || 0); }, 0);
+
+                var totalBlancos = dataToRender.reduce(function (s, r) { return s + (r.votos_blancos || 0); }, 0);
+                var totalNulos = dataToRender.reduce(function (s, r) { return s + (r.votos_nulos || 0); }, 0);
                 var pendientes = Math.max(0, TOTAL_JUNTAS - dataToRender.length);
 
                 document.getElementById('admin-total-blancos').textContent = totalBlancos.toLocaleString();
                 document.getElementById('admin-total-nulos').textContent = totalNulos.toLocaleString();
                 document.getElementById('admin-pendientes').textContent = pendientes;
-                
+
                 // Progress
                 var progressPercent = Math.min(100, Math.round((dataToRender.length / TOTAL_JUNTAS) * 100));
                 var pText = document.getElementById('admin-progress-text');
@@ -1670,7 +1685,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 adminVotosData = votosRes.data;
                 var searchTerm = document.getElementById('admin-search-votos') ? document.getElementById('admin-search-votos').value.toLowerCase() : '';
                 if (searchTerm) {
-                    adminVotosFiltered = adminVotosData.filter(function(r) {
+                    adminVotosFiltered = adminVotosData.filter(function (r) {
                         var uName = (r.usuarios && r.usuarios.username) ? r.usuarios.username : '';
                         var text = ('Mesa ' + r.junta_numero + ' ' + (r.genero || '') + ' ' + (r.establecimiento || '') + ' ' + (r.observaciones || '') + ' ' + uName).toLowerCase();
                         return text.includes(searchTerm);
@@ -1678,15 +1693,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 } else {
                     adminVotosFiltered = adminVotosData.slice();
                 }
-                
+
                 renderAdminScoreboard(dataToRender);
                 renderAdminDashboardTable();
 
-                var chartData = dataToRender.slice().sort(function(a,b){ return a.junta_numero - b.junta_numero; });
+                var chartData = dataToRender.slice().sort(function (a, b) { return a.junta_numero - b.junta_numero; });
                 renderAdminChart(chartData);
                 renderDistChart(dataToRender);
                 renderTrendChart(votosRes.data);
-                
+
                 // El ranking siempre usa todos los datos para no desaparecer
                 renderRanking(votosRes.data);
                 updateTicker(votosRes.data);
@@ -1697,21 +1712,21 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!usersRes.error) {
                 document.getElementById('admin-total-usuarios').textContent = usersRes.data.length;
                 usersData = usersRes.data;
-                
+
                 var searchTerm = document.getElementById('admin-search-users') ? document.getElementById('admin-search-users').value.toLowerCase() : '';
                 if (searchTerm) {
-                    usersFiltered = usersData.filter(function(u) {
+                    usersFiltered = usersData.filter(function (u) {
                         var text = (u.username + ' ' + u.role).toLowerCase();
                         return text.includes(searchTerm);
                     });
                 } else {
                     usersFiltered = usersData.slice();
                 }
-                
+
                 usersPage = 1;
                 renderUsersTable();
             }
-        } catch(e) {
+        } catch (e) {
             console.error('Error cargando admin dashboard:', e);
         }
     }
@@ -1725,18 +1740,18 @@ document.addEventListener('DOMContentLoaded', function () {
         var emptyMsg = document.getElementById('chart-empty');
 
         if (records.length === 0) {
-            if(canvas) canvas.style.display = 'none';
-            if(emptyMsg) emptyMsg.style.display = 'block';
+            if (canvas) canvas.style.display = 'none';
+            if (emptyMsg) emptyMsg.style.display = 'block';
             return;
         }
 
-        if(canvas) canvas.style.display = 'block';
-        if(emptyMsg) emptyMsg.style.display = 'none';
+        if (canvas) canvas.style.display = 'block';
+        if (emptyMsg) emptyMsg.style.display = 'none';
 
-        var labels = records.map(function(r) {
+        var labels = records.map(function (r) {
             return r.establecimiento ? r.establecimiento + ' (M' + r.junta_numero + ')' : 'Mesa ' + r.junta_numero;
         });
-        var data = records.map(function(r) { return r.cantidad_votos; });
+        var data = records.map(function (r) { return r.cantidad_votos; });
 
         if (adminChart) adminChart.destroy();
 
@@ -1745,7 +1760,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var gradient = ctx.createLinearGradient(0, 0, 0, 400);
             gradient.addColorStop(0, 'rgba(59, 130, 246, 0.9)'); // blue
             gradient.addColorStop(1, 'rgba(14, 165, 233, 0.4)'); // cyan fade
-            
+
             adminChart = new Chart(canvas, {
                 type: 'bar',
                 data: {
@@ -1767,7 +1782,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         legend: { display: false },
                         tooltip: {
                             callbacks: {
-                                label: function(ctx) { return ' ' + ctx.parsed.y + ' votos'; }
+                                label: function (ctx) { return ' ' + ctx.parsed.y + ' votos'; }
                             }
                         }
                     },
@@ -1800,12 +1815,12 @@ document.addEventListener('DOMContentLoaded', function () {
         var totalPages = Math.ceil(usersFiltered.length / PAGE_SIZE);
         if (usersPage > totalPages) usersPage = totalPages;
         if (usersPage < 1) usersPage = 1;
-        
+
         var start = (usersPage - 1) * PAGE_SIZE;
         var end = start + PAGE_SIZE;
         var pageData = usersFiltered.slice(start, end);
 
-        pageData.forEach(function(u, idx) {
+        pageData.forEach(function (u, idx) {
             var roleLabels = { admin: 'Admin', mesa: 'Mesa Receptora', base: 'Equipo Base' };
             var tr = document.createElement('tr');
             tr.className = 'animate-row';
@@ -1830,14 +1845,14 @@ document.addEventListener('DOMContentLoaded', function () {
         if (distChart) distChart.destroy();
 
         // Alcalde totales por candidato
-        var totalFabian  = data.reduce(function(s, r) { return s + (r.cantidad_votos || 0); }, 0);
-        var totalL1      = data.reduce(function(s, r) { return s + (r.alc_l1 || 0); }, 0);
-        var totalL4      = data.reduce(function(s, r) { return s + (r.alc_l4 || 0); }, 0);
-        var totalL7      = data.reduce(function(s, r) { return s + (r.alc_l7 || 0); }, 0);
-        var totalL63     = data.reduce(function(s, r) { return s + (r.alc_l63 || 0); }, 0);
-        var totalL105    = data.reduce(function(s, r) { return s + (r.alc_l105 || 0); }, 0);
-        var totalBlancos = data.reduce(function(s, r) { return s + (r.votos_blancos || 0); }, 0);
-        var totalNulos   = data.reduce(function(s, r) { return s + (r.votos_nulos || 0); }, 0);
+        var totalFabian = data.reduce(function (s, r) { return s + (r.cantidad_votos || 0); }, 0);
+        var totalL1 = data.reduce(function (s, r) { return s + (r.alc_l1 || 0); }, 0);
+        var totalL4 = data.reduce(function (s, r) { return s + (r.alc_l4 || 0); }, 0);
+        var totalL7 = data.reduce(function (s, r) { return s + (r.alc_l7 || 0); }, 0);
+        var totalL63 = data.reduce(function (s, r) { return s + (r.alc_l63 || 0); }, 0);
+        var totalL105 = data.reduce(function (s, r) { return s + (r.alc_l105 || 0); }, 0);
+        var totalBlancos = data.reduce(function (s, r) { return s + (r.votos_blancos || 0); }, 0);
+        var totalNulos = data.reduce(function (s, r) { return s + (r.votos_nulos || 0); }, 0);
 
         var ctx = canvas.getContext('2d');
         distChart = new Chart(ctx, {
@@ -1881,17 +1896,17 @@ document.addEventListener('DOMContentLoaded', function () {
     function renderRanking(records) {
         var rankingList = document.getElementById('ranking-list');
         if (!rankingList) return;
-        
+
         // agrupar por establecimiento
         var groups = {};
-        records.forEach(function(r) {
+        records.forEach(function (r) {
             var est = r.establecimiento || 'Desconocido';
             if (!groups[est]) groups[est] = 0;
             groups[est] += r.cantidad_votos;
         });
 
-        var arr = Object.keys(groups).map(function(k) { return { nombre: k, votos: groups[k] }; });
-        arr.sort(function(a, b) { return b.votos - a.votos; });
+        var arr = Object.keys(groups).map(function (k) { return { nombre: k, votos: groups[k] }; });
+        arr.sort(function (a, b) { return b.votos - a.votos; });
         var top5 = arr.slice(0, 5);
 
         rankingList.innerHTML = '';
@@ -1901,15 +1916,15 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         var medals = ['🥇', '🥈', '🥉'];
-        top5.forEach(function(item, i) {
+        top5.forEach(function (item, i) {
             var icon = i < 3 ? medals[i] : '🏅';
             var highlight = globalAdminFilter === item.nombre ? 'background: var(--surface-border); border-color: var(--primary);' : '';
-            var html = '<div class="ranking-item animate-row" style="cursor:pointer; ' + highlight + ' animation-delay:' + (i*100) + 'ms" onclick="window._setFilter(\'' + item.nombre + '\')">' +
+            var html = '<div class="ranking-item animate-row" style="cursor:pointer; ' + highlight + ' animation-delay:' + (i * 100) + 'ms" onclick="window._setFilter(\'' + item.nombre + '\')">' +
                 '<div class="ranking-info">' +
-                    '<strong>' + icon + ' ' + item.nombre + '</strong>' +
+                '<strong>' + icon + ' ' + item.nombre + '</strong>' +
                 '</div>' +
                 '<div class="ranking-votos">' + item.votos + '</div>' +
-            '</div>';
+                '</div>';
             rankingList.innerHTML += html;
         });
     }
@@ -1919,9 +1934,9 @@ document.addEventListener('DOMContentLoaded', function () {
     // Setup Admin Search Listener
     var adminSearchInput = document.getElementById('admin-search-users');
     if (adminSearchInput) {
-        adminSearchInput.addEventListener('input', function() {
+        adminSearchInput.addEventListener('input', function () {
             var term = this.value.toLowerCase();
-            usersFiltered = usersData.filter(function(u) {
+            usersFiltered = usersData.filter(function (u) {
                 var text = (u.username + ' ' + u.role).toLowerCase();
                 return text.includes(term);
             });
@@ -1930,7 +1945,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    window._exportUsersExcel = async function() {
+    window._exportUsersExcel = async function () {
         if (typeof ExcelJS === 'undefined' || typeof saveAs === 'undefined') {
             showToast('Librerías Excel no cargadas', 'error'); return;
         }
@@ -1944,13 +1959,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 { header: 'Fecha Creación', key: 'fecha', width: 20 }
             ];
             ws.getRow(1).font = { bold: true };
-            usersFiltered.forEach(function(u) {
+            usersFiltered.forEach(function (u) {
                 ws.addRow({ usr: u.username, rol: u.role, fecha: new Date(u.created_at).toLocaleString() });
             });
             var buffer = await wb.xlsx.writeBuffer();
             var blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
             saveAs(blob, 'Usuarios_CNE.xlsx');
-        } catch(e) {
+        } catch (e) {
             showToast('Error Excel: ' + e.message, 'error');
         }
     };
@@ -1963,7 +1978,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (res.error) throw res.error;
             showToast('Usuario "' + username + '" eliminado');
             fetchAdminData(); // Refresh
-        } catch(e) {
+        } catch (e) {
             showToast('Error al eliminar: ' + e.message, 'error');
         }
     }
@@ -1971,19 +1986,19 @@ document.addEventListener('DOMContentLoaded', function () {
     window._deleteUser = deleteUser;
     window._reloadUsers = fetchAdminData;
 
-    window._clearData = async function() {
+    window._clearData = async function () {
         if (!confirm('¿Estás seguro de que quieres eliminar TODOS los datos (votos, actas, alertas, chat)? Los usuarios NO se borrarán. Esta acción no se puede deshacer.')) return;
-        
+
         try {
             await supabase.from('mensajes').delete().neq('id', '00000000-0000-0000-0000-000000000000');
             await supabase.from('alertas').delete().neq('id', '00000000-0000-0000-0000-000000000000');
             await supabase.from('asistencias').delete().neq('id', '00000000-0000-0000-0000-000000000000');
             var res = await supabase.from('votos').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-            
+
             if (res.error) throw res.error;
-            
+
             showToast('Datos limpiados correctamente', 'success');
-            
+
             // Recargar datos
             fetchAdminData();
         } catch (e) {
@@ -2034,7 +2049,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // ================================================
     // REPORTE PDF — Generado con jsPDF
     // ================================================
-    window._exportPDF = async function() {
+    window._exportPDF = async function () {
         if (typeof window.jspdf === 'undefined' && typeof jsPDF === 'undefined') {
             showToast('Librería jsPDF no cargada. Recarga la página.', 'error');
             return;
@@ -2074,27 +2089,27 @@ document.addEventListener('DOMContentLoaded', function () {
 
             doc.setFontSize(8);
             doc.setTextColor(100, 116, 139);
-            var now = new Date().toLocaleString('es-EC', { weekday:'long', year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit' });
+            var now = new Date().toLocaleString('es-EC', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             doc.text('Generado: ' + now, pageW / 2, 30, { align: 'center' });
 
             y = 48;
 
             // ── KPIs ────────────────────────────────────────────────────
-            var totalFabian  = data.reduce(function(s,r){ return s+(r.cantidad_votos||0);},0);
-            var totalBlancos = data.reduce(function(s,r){ return s+(r.votos_blancos||0);},0);
-            var totalNulos   = data.reduce(function(s,r){ return s+(r.votos_nulos||0);},0);
-            var mesasRep     = data.length;
-            var pct          = TOTAL_JUNTAS > 0 ? Math.round((mesasRep/TOTAL_JUNTAS)*100) : 0;
+            var totalFabian = data.reduce(function (s, r) { return s + (r.cantidad_votos || 0); }, 0);
+            var totalBlancos = data.reduce(function (s, r) { return s + (r.votos_blancos || 0); }, 0);
+            var totalNulos = data.reduce(function (s, r) { return s + (r.votos_nulos || 0); }, 0);
+            var mesasRep = data.length;
+            var pct = TOTAL_JUNTAS > 0 ? Math.round((mesasRep / TOTAL_JUNTAS) * 100) : 0;
 
             var kpis = [
-                { label: 'Votos Fabián', value: totalFabian.toLocaleString(), color: [37,99,235] },
-                { label: 'Mesas Reportadas', value: mesasRep + '/' + TOTAL_JUNTAS + ' (' + pct + '%)', color: [5,150,105] },
-                { label: 'Votos Blancos', value: totalBlancos.toLocaleString(), color: [107,114,128] },
-                { label: 'Votos Nulos', value: totalNulos.toLocaleString(), color: [220,38,38] },
+                { label: 'Votos Fabián', value: totalFabian.toLocaleString(), color: [37, 99, 235] },
+                { label: 'Mesas Reportadas', value: mesasRep + '/' + TOTAL_JUNTAS + ' (' + pct + '%)', color: [5, 150, 105] },
+                { label: 'Votos Blancos', value: totalBlancos.toLocaleString(), color: [107, 114, 128] },
+                { label: 'Votos Nulos', value: totalNulos.toLocaleString(), color: [220, 38, 38] },
             ];
 
-            var kpiW = (pageW - margin*2 - 9) / 4;
-            kpis.forEach(function(k, i) {
+            var kpiW = (pageW - margin * 2 - 9) / 4;
+            kpis.forEach(function (k, i) {
                 var x = margin + i * (kpiW + 3);
                 doc.setFillColor(248, 250, 252);
                 doc.setDrawColor(k.color[0], k.color[1], k.color[2]);
@@ -2104,12 +2119,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 doc.setFontSize(14);
                 doc.setFont('helvetica', 'bold');
                 doc.setTextColor(k.color[0], k.color[1], k.color[2]);
-                doc.text(k.value, x + kpiW/2, y + 10, { align: 'center' });
+                doc.text(k.value, x + kpiW / 2, y + 10, { align: 'center' });
 
                 doc.setFontSize(7);
                 doc.setFont('helvetica', 'normal');
                 doc.setTextColor(100, 116, 139);
-                doc.text(k.label.toUpperCase(), x + kpiW/2, y + 16, { align: 'center' });
+                doc.text(k.label.toUpperCase(), x + kpiW / 2, y + 16, { align: 'center' });
             });
 
             y += 28;
@@ -2121,26 +2136,26 @@ document.addEventListener('DOMContentLoaded', function () {
             doc.text('🏛  RESULTADOS ALCALDE', margin, y);
             doc.setDrawColor(37, 99, 235);
             doc.setLineWidth(0.4);
-            doc.line(margin, y+2, pageW-margin, y+2);
+            doc.line(margin, y + 2, pageW - margin, y + 2);
             y += 7;
 
             var alcalde = [
-                { label: 'Fabián Robles',   sub:'Lista 17-18', key:'cantidad_votos', color:[37,99,235] },
-                { label: 'Raúl Lucero',     sub:'Lista 1',     key:'alc_l1',         color:[220,38,38] },
-                { label: 'Andrés Ponce',    sub:'Lista 4',     key:'alc_l4',         color:[217,119,6] },
-                { label: 'Gabriel Jácome',  sub:'Lista 7',     key:'alc_l7',         color:[5,150,105] },
-                { label: 'Rubén Castillo',  sub:'Lista 63',    key:'alc_l63',        color:[124,58,237] },
-                { label: 'Javier Proaño',   sub:'Lista 105',   key:'alc_l105',       color:[219,39,119] },
+                { label: 'Fabián Robles', sub: 'Lista 17-18', key: 'cantidad_votos', color: [37, 99, 235] },
+                { label: 'Raúl Lucero', sub: 'Lista 1', key: 'alc_l1', color: [220, 38, 38] },
+                { label: 'Andrés Ponce', sub: 'Lista 4', key: 'alc_l4', color: [217, 119, 6] },
+                { label: 'Gabriel Jácome', sub: 'Lista 7', key: 'alc_l7', color: [5, 150, 105] },
+                { label: 'Rubén Castillo', sub: 'Lista 63', key: 'alc_l63', color: [124, 58, 237] },
+                { label: 'Javier Proaño', sub: 'Lista 105', key: 'alc_l105', color: [219, 39, 119] },
             ];
 
-            var alcTotals = alcalde.map(function(c){ return data.reduce(function(s,r){return s+(r[c.key]||0);},0); });
+            var alcTotals = alcalde.map(function (c) { return data.reduce(function (s, r) { return s + (r[c.key] || 0); }, 0); });
             var alcMax = Math.max.apply(null, alcTotals) || 1;
-            var barMaxW = pageW - margin*2 - 50;
+            var barMaxW = pageW - margin * 2 - 50;
 
-            alcalde.forEach(function(c, i) {
+            alcalde.forEach(function (c, i) {
                 var val = alcTotals[i];
                 var barW = (val / alcMax) * barMaxW;
-                var pctAlc = alcMax > 0 ? Math.round((val/alcTotals[0])*100) : 0; // vs Fabián
+                var pctAlc = alcMax > 0 ? Math.round((val / alcTotals[0]) * 100) : 0; // vs Fabián
 
                 // Barra fondo
                 doc.setFillColor(241, 245, 249);
@@ -2151,9 +2166,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     doc.roundedRect(margin + 48, y, barW, 6, 1, 1, 'F');
                 }
                 // Nombre
-                doc.setFont('helvetica', i===0 ? 'bold' : 'normal');
+                doc.setFont('helvetica', i === 0 ? 'bold' : 'normal');
                 doc.setFontSize(8);
-                doc.setTextColor(30,41,59);
+                doc.setTextColor(30, 41, 59);
                 doc.text(c.label + ' (' + c.sub + ')', margin, y + 4.5);
                 // Número
                 doc.setFont('helvetica', 'bold');
@@ -2164,9 +2179,9 @@ document.addEventListener('DOMContentLoaded', function () {
             });
 
             // Blancos/Nulos alcalde
-            var alcBla = data.reduce(function(s,r){return s+(r.votos_blancos||0);},0);
-            var alcNul = data.reduce(function(s,r){return s+(r.votos_nulos||0);},0);
-            doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(107,114,128);
+            var alcBla = data.reduce(function (s, r) { return s + (r.votos_blancos || 0); }, 0);
+            var alcNul = data.reduce(function (s, r) { return s + (r.votos_nulos || 0); }, 0);
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(107, 114, 128);
             doc.text('Blancos: ' + alcBla + '   Nulos: ' + alcNul, margin, y + 2);
             y += 10;
 
@@ -2177,88 +2192,88 @@ document.addEventListener('DOMContentLoaded', function () {
             doc.text('👑  RESULTADOS PREFECTO', margin, y);
             doc.setDrawColor(124, 58, 237);
             doc.setLineWidth(0.4);
-            doc.line(margin, y+2, pageW-margin, y+2);
+            doc.line(margin, y + 2, pageW - margin, y + 2);
             y += 7;
 
             var prefecto = [
-                { label:'Edison Romo',  sub:'Lista 4',  key:'pref_l4',  color:[217,119,6] },
-                { label:'Lucia Poso',   sub:'Lista 7',  key:'pref_l7',  color:[5,150,105] },
-                { label:'Julio Robles', sub:'Lista 63', key:'pref_l63', color:[124,58,237] },
+                { label: 'Edison Romo', sub: 'Lista 4', key: 'pref_l4', color: [217, 119, 6] },
+                { label: 'Lucia Poso', sub: 'Lista 7', key: 'pref_l7', color: [5, 150, 105] },
+                { label: 'Julio Robles', sub: 'Lista 63', key: 'pref_l63', color: [124, 58, 237] },
             ];
-            var prefTotals = prefecto.map(function(c){ return data.reduce(function(s,r){return s+(r[c.key]||0);},0); });
+            var prefTotals = prefecto.map(function (c) { return data.reduce(function (s, r) { return s + (r[c.key] || 0); }, 0); });
             var prefMax = Math.max.apply(null, prefTotals) || 1;
 
-            prefecto.forEach(function(c, i) {
+            prefecto.forEach(function (c, i) {
                 var val = prefTotals[i];
                 var barW2 = (val / prefMax) * barMaxW;
-                doc.setFillColor(241,245,249);
-                doc.roundedRect(margin+48, y, barMaxW, 6, 1,1,'F');
-                if (barW2 > 0) { doc.setFillColor(c.color[0],c.color[1],c.color[2]); doc.roundedRect(margin+48, y, barW2, 6, 1,1,'F'); }
-                doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(30,41,59);
-                doc.text(c.label + ' (' + c.sub + ')', margin, y+4.5);
-                doc.setFont('helvetica','bold'); doc.setTextColor(c.color[0],c.color[1],c.color[2]);
-                doc.text(val.toLocaleString(), pageW-margin, y+4.5, { align:'right' });
+                doc.setFillColor(241, 245, 249);
+                doc.roundedRect(margin + 48, y, barMaxW, 6, 1, 1, 'F');
+                if (barW2 > 0) { doc.setFillColor(c.color[0], c.color[1], c.color[2]); doc.roundedRect(margin + 48, y, barW2, 6, 1, 1, 'F'); }
+                doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(30, 41, 59);
+                doc.text(c.label + ' (' + c.sub + ')', margin, y + 4.5);
+                doc.setFont('helvetica', 'bold'); doc.setTextColor(c.color[0], c.color[1], c.color[2]);
+                doc.text(val.toLocaleString(), pageW - margin, y + 4.5, { align: 'right' });
                 y += 9;
             });
-            var prefBla = data.reduce(function(s,r){return s+(r.pref_blancos||0);},0);
-            var prefNul = data.reduce(function(s,r){return s+(r.pref_nulos||0);},0);
-            doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(107,114,128);
-            doc.text('Blancos: ' + prefBla + '   Nulos: ' + prefNul, margin, y+2);
+            var prefBla = data.reduce(function (s, r) { return s + (r.pref_blancos || 0); }, 0);
+            var prefNul = data.reduce(function (s, r) { return s + (r.pref_nulos || 0); }, 0);
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(107, 114, 128);
+            doc.text('Blancos: ' + prefBla + '   Nulos: ' + prefNul, margin, y + 2);
             y += 12;
 
             // ── TABLA MESAS ─────────────────────────────────────────────
             doc.addPage();
             y = 20;
 
-            doc.setFillColor(15,23,42);
+            doc.setFillColor(15, 23, 42);
             doc.rect(0, 0, pageW, 14, 'F');
-            doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(96,165,250);
-            doc.text('DETALLE POR MESA RECEPTORA', pageW/2, 9, { align:'center' });
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(96, 165, 250);
+            doc.text('DETALLE POR MESA RECEPTORA', pageW / 2, 9, { align: 'center' });
 
             // Cabecera tabla
-            var cols = ['Mesa','Género','Establecimiento','Fabián (L17-18)','L1','L4','L7','L63','L105','Blancos','Nulos'];
-            var colW  = [14,    14,      58,               22,               10,  10,  10,  10,   10,   14,      12];
-            var colX  = [];
+            var cols = ['Mesa', 'Género', 'Establecimiento', 'Fabián (L17-18)', 'L1', 'L4', 'L7', 'L63', 'L105', 'Blancos', 'Nulos'];
+            var colW = [14, 14, 58, 22, 10, 10, 10, 10, 10, 14, 12];
+            var colX = [];
             var cx = margin;
-            colW.forEach(function(w){ colX.push(cx); cx += w; });
+            colW.forEach(function (w) { colX.push(cx); cx += w; });
 
-            doc.setFillColor(37,99,235);
-            doc.rect(margin, y, pageW - margin*2, 7, 'F');
-            doc.setFont('helvetica','bold'); doc.setFontSize(6.5); doc.setTextColor(255,255,255);
-            cols.forEach(function(h, i){ doc.text(h, colX[i]+1, y+4.5); });
+            doc.setFillColor(37, 99, 235);
+            doc.rect(margin, y, pageW - margin * 2, 7, 'F');
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(6.5); doc.setTextColor(255, 255, 255);
+            cols.forEach(function (h, i) { doc.text(h, colX[i] + 1, y + 4.5); });
             y += 7;
 
             // Filas
-            data.forEach(function(r, idx) {
+            data.forEach(function (r, idx) {
                 if (y > 270) { doc.addPage(); y = 20; }
-                if (idx % 2 === 0) { doc.setFillColor(248,250,252); doc.rect(margin, y, pageW-margin*2, 6, 'F'); }
-                doc.setFont('helvetica', idx===0?'bold':'normal'); doc.setFontSize(6.5); doc.setTextColor(30,41,59);
+                if (idx % 2 === 0) { doc.setFillColor(248, 250, 252); doc.rect(margin, y, pageW - margin * 2, 6, 'F'); }
+                doc.setFont('helvetica', idx === 0 ? 'bold' : 'normal'); doc.setFontSize(6.5); doc.setTextColor(30, 41, 59);
 
                 var gen = r.genero === 'Masculino' ? 'M' : (r.genero === 'Femenino' ? 'F' : '');
-                var est = (r.establecimiento||'—').substring(0,28);
+                var est = (r.establecimiento || '—').substring(0, 28);
                 var rowData = [
-                    'Mesa ' + (r.junta_numero||''),
+                    'Mesa ' + (r.junta_numero || ''),
                     gen,
                     est,
-                    (r.cantidad_votos||0).toString(),
-                    (r.alc_l1||0).toString(),
-                    (r.alc_l4||0).toString(),
-                    (r.alc_l7||0).toString(),
-                    (r.alc_l63||0).toString(),
-                    (r.alc_l105||0).toString(),
-                    (r.votos_blancos||0).toString(),
-                    (r.votos_nulos||0).toString()
+                    (r.cantidad_votos || 0).toString(),
+                    (r.alc_l1 || 0).toString(),
+                    (r.alc_l4 || 0).toString(),
+                    (r.alc_l7 || 0).toString(),
+                    (r.alc_l63 || 0).toString(),
+                    (r.alc_l105 || 0).toString(),
+                    (r.votos_blancos || 0).toString(),
+                    (r.votos_nulos || 0).toString()
                 ];
 
-                rowData.forEach(function(cell, i) {
-                    if (i === 3) { doc.setTextColor(37,99,235); doc.setFont('helvetica','bold'); }
-                    else { doc.setTextColor(30,41,59); doc.setFont('helvetica','normal'); }
-                    doc.text(cell, colX[i]+1, y+4);
+                rowData.forEach(function (cell, i) {
+                    if (i === 3) { doc.setTextColor(37, 99, 235); doc.setFont('helvetica', 'bold'); }
+                    else { doc.setTextColor(30, 41, 59); doc.setFont('helvetica', 'normal'); }
+                    doc.text(cell, colX[i] + 1, y + 4);
                 });
 
-                doc.setDrawColor(226,232,240);
+                doc.setDrawColor(226, 232, 240);
                 doc.setLineWidth(0.1);
-                doc.line(margin, y+6, pageW-margin, y+6);
+                doc.line(margin, y + 6, pageW - margin, y + 6);
                 y += 6;
             });
 
@@ -2266,22 +2281,22 @@ document.addEventListener('DOMContentLoaded', function () {
             var totalPgs = doc.getNumberOfPages();
             for (var pg = 1; pg <= totalPgs; pg++) {
                 doc.setPage(pg);
-                doc.setFillColor(15,23,42);
+                doc.setFillColor(15, 23, 42);
                 doc.rect(0, 288, pageW, 10, 'F');
-                doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(100,116,139);
+                doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(100, 116, 139);
                 doc.text('Campaña Fabián Robles — Sistema CNE  |  Documento confidencial de uso interno', margin, 294);
-                doc.text('Pág. ' + pg + ' / ' + totalPgs, pageW-margin, 294, { align:'right' });
+                doc.text('Pág. ' + pg + ' / ' + totalPgs, pageW - margin, 294, { align: 'right' });
             }
 
-            doc.save('Informe_Escrutinio_' + new Date().toLocaleDateString('es-EC').replace(/\//g,'-') + '.pdf');
-            showToast('✅ Informe PDF generado exitosamente', 'success');
+            doc.save('Informe_Escrutinio_' + new Date().toLocaleDateString('es-EC').replace(/\//g, '-') + '.pdf');
+            showToast('Informe PDF generado exitosamente', 'success');
 
-        } catch(err) {
+        } catch (err) {
             console.error('PDF error:', err);
             showToast('Error al generar PDF: ' + err.message, 'error');
         } finally {
             btn.disabled = false;
-            btn.textContent = '📄 PDF';
+            btn.textContent = 'Exportar PDF';
         }
     };
 
@@ -2293,8 +2308,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!btn) return;
         var isDark = localStorage.getItem('theme') === 'dark';
         if (isDark) document.body.classList.add('dark-mode');
-        
-        btn.addEventListener('click', function() {
+
+        btn.addEventListener('click', function () {
             document.body.classList.toggle('dark-mode');
             if (document.body.classList.contains('dark-mode')) {
                 localStorage.setItem('theme', 'dark');
@@ -2328,7 +2343,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (maps['map-base'] && document.getElementById('map-base')) {
                 renderMap('map-base', baseData || [], window._activeAlerts || [], window._latestAsistencias);
             }
-        } catch(e) { console.error('Error refreshing attendance map:', e); }
+        } catch (e) { console.error('Error refreshing attendance map:', e); }
     }
     window._refreshAttendanceMap = refreshAttendanceMap;
 
@@ -2341,7 +2356,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (maps['map-base'] && document.getElementById('map-base')) {
                 renderMap('map-base', baseData || [], window._activeAlerts || [], window._latestAsistencias || []);
             }
-        } catch(e) { console.error('Error refreshing SOS map:', e); }
+        } catch (e) { console.error('Error refreshing SOS map:', e); }
     }
     window._refreshSOSMap = refreshSOSMap;
 
@@ -2378,7 +2393,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // ── ASISTENCIAS — marcadores AZULES ──
         if (asistencias && asistencias.length > 0) {
             var seenUsers = {};
-            var uniqueAsist = asistencias.filter(function(a) {
+            var uniqueAsist = asistencias.filter(function (a) {
                 var uid = a.user_id || (a.usuarios && a.usuarios.username) || Math.random();
                 if (seenUsers[uid]) return false;
                 seenUsers[uid] = true;
@@ -2386,7 +2401,7 @@ document.addEventListener('DOMContentLoaded', function () {
             });
 
             var groupedAsist = {};
-            uniqueAsist.forEach(function(a) {
+            uniqueAsist.forEach(function (a) {
                 if (!a.latitud || !a.longitud) return;
                 var key = a.latitud.toFixed(5) + ',' + a.longitud.toFixed(5);
                 if (!groupedAsist[key]) {
@@ -2397,7 +2412,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 groupedAsist[key].usuarios.push({ username: uname, hora: hora });
             });
 
-            Object.values(groupedAsist).forEach(function(g) {
+            Object.values(groupedAsist).forEach(function (g) {
                 var coords = getOffsetCoords(g.lat, g.lon);
                 var count = g.usuarios.length;
                 var asistIcon = L.divIcon({
@@ -2406,7 +2421,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     iconSize: [22, 22], iconAnchor: [11, 11]
                 });
                 var m = L.marker(coords, { icon: asistIcon });
-                var usersList = g.usuarios.map(function(u) {
+                var usersList = g.usuarios.map(function (u) {
                     return '<li style="padding:3px 0;border-bottom:1px solid #f1f5f9;">👤 <strong>' + u.username + '</strong> <span style="color:#64748b;font-size:0.75rem;">(' + u.hora + ')</span></li>';
                 }).join('');
                 var popupHtml = '<div style="min-width:190px;font-family:Inter,sans-serif;">' +
@@ -2420,7 +2435,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         // ── VOTOS — marcadores VERDES ──
-        records.forEach(function(r) {
+        records.forEach(function (r) {
             if (r.latitud && r.longitud) {
                 var coords = getOffsetCoords(r.latitud, r.longitud);
                 var username = (r.usuarios && r.usuarios.username) ? r.usuarios.username : 'Desconocido';
@@ -2429,10 +2444,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     radius: 9, fillColor: '#22c55e', color: '#16a34a', weight: 2, opacity: 1, fillOpacity: 0.9
                 });
                 var popupHtml = '<div style="min-width:190px;font-family:Inter,sans-serif;">' +
-                    '<div style="background:#15803d;color:#fff;padding:7px 10px;border-radius:6px 6px 0 0;font-weight:700;font-size:0.85rem;margin:-8px -8px 8px;">🗳️ Mesa ' + (r.junta_numero||'') + (r.genero ? ' (' + r.genero.charAt(0) + ')' : '') + '</div>' +
-                    '<div style="font-size:0.82rem;color:#334155;"><strong>📍 ' + (r.establecimiento||'Sin recinto') + '</strong></div>' +
+                    '<div style="background:#15803d;color:#fff;padding:7px 10px;border-radius:6px 6px 0 0;font-weight:700;font-size:0.85rem;margin:-8px -8px 8px;">🗳️ Mesa ' + (r.junta_numero || '') + (r.genero ? ' (' + r.genero.charAt(0) + ')' : '') + '</div>' +
+                    '<div style="font-size:0.82rem;color:#334155;"><strong>📍 ' + (r.establecimiento || 'Sin recinto') + '</strong></div>' +
                     '<div style="font-size:0.8rem;color:#475569;margin-top:4px;">👤 <strong>' + username + '</strong> &bull; 🕐 ' + hora + '</div>' +
-                    '<div style="font-size:0.85rem;color:#3b82f6;font-weight:700;margin-top:5px;padding-top:4px;border-top:1px solid #e2e8f0;">Fabián: ' + (r.cantidad_votos||0) + ' votos</div></div>';
+                    '<div style="font-size:0.85rem;color:#3b82f6;font-weight:700;margin-top:5px;padding-top:4px;border-top:1px solid #e2e8f0;">Fabián: ' + (r.cantidad_votos || 0) + ' votos</div></div>';
                 m.bindPopup(popupHtml, { maxWidth: 240 });
                 layer.addLayer(m);
                 bounds.push(coords);
@@ -2441,14 +2456,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // ── SOS ALERTAS — marcadores ROJOS pulsantes ──
         if (alerts) {
-            alerts.forEach(function(a) {
+            alerts.forEach(function (a) {
                 var lat = a.latitud, lon = a.longitud;
                 if (!lat || !lon) {
-                    var rec = records.find(function(rx) { return rx.establecimiento === a.establecimiento && rx.latitud; });
+                    var rec = records.find(function (rx) { return rx.establecimiento === a.establecimiento && rx.latitud; });
                     if (rec) { lat = rec.latitud; lon = rec.longitud; }
                 }
                 if ((!lat || !lon) && asistencias) {
-                    var asist = asistencias.find(function(ax) { return ax.establecimiento === a.establecimiento && ax.latitud; });
+                    var asist = asistencias.find(function (ax) { return ax.establecimiento === a.establecimiento && ax.latitud; });
                     if (asist) { lat = asist.latitud; lon = asist.longitud; }
                 }
                 if (!lat || !lon) return;
@@ -2464,8 +2479,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 var m = L.marker(coords, { icon: sosIcon });
                 var popupHtml = '<div style="min-width:200px;font-family:Inter,sans-serif;">' +
                     '<div style="background:#dc2626;color:#fff;padding:7px 10px;border-radius:6px 6px 0 0;font-weight:700;font-size:0.85rem;margin:-8px -8px 8px;">🚨 ALERTA SOS</div>' +
-                    '<div style="font-size:0.82rem;color:#334155;"><strong>📍 ' + (a.establecimiento||'Sin recinto') + '</strong></div>' +
-                    '<div style="background:#fef2f2;border-left:3px solid #dc2626;padding:6px 8px;border-radius:4px;margin-top:6px;font-size:0.82rem;color:#991b1b;font-weight:600;">💬 ' + (a.mensaje||'Sin mensaje') + '</div>' +
+                    '<div style="font-size:0.82rem;color:#334155;"><strong>📍 ' + (a.establecimiento || 'Sin recinto') + '</strong></div>' +
+                    '<div style="background:#fef2f2;border-left:3px solid #dc2626;padding:6px 8px;border-radius:4px;margin-top:6px;font-size:0.82rem;color:#991b1b;font-weight:600;">💬 ' + (a.mensaje || 'Sin mensaje') + '</div>' +
                     (username && username !== '—' ? '<div style="font-size:0.78rem;color:#475569;margin-top:5px;">👤 <strong>' + username + '</strong> &bull; 🕐 ' + hora + '</div>' : '<div style="font-size:0.78rem;color:#475569;margin-top:5px;">🕐 ' + hora + '</div>') +
                     '</div>';
                 m.bindPopup(popupHtml, { maxWidth: 260 });
@@ -2490,7 +2505,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (trendChart) trendChart.destroy();
 
         var buckets = {};
-        records.forEach(function(r) {
+        records.forEach(function (r) {
             var d = new Date(r.created_at);
             var coeff = 1000 * 60 * 15;
             var rounded = new Date(Math.round(d.getTime() / coeff) * coeff);
@@ -2500,15 +2515,15 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         var labels = Object.keys(buckets).sort();
-        var data = labels.map(function(k) { return buckets[k]; });
+        var data = labels.map(function (k) { return buckets[k]; });
 
         var acum = [];
         var sum = 0;
-        data.forEach(function(val) { sum += val; acum.push(sum); });
+        data.forEach(function (val) { sum += val; acum.push(sum); });
 
         var ctx = canvas.getContext('2d');
         var isDark = document.body.classList.contains('dark-mode');
-        
+
         trendChart = new Chart(ctx, {
             type: 'line',
             data: {
@@ -2538,22 +2553,22 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 
-    window._openTVMode = function() {
+    window._openTVMode = function () {
         if (!document.fullscreenElement) {
-            document.documentElement.requestFullscreen().catch(function(e){});
+            document.documentElement.requestFullscreen().catch(function (e) { });
         }
-        document.querySelectorAll('.view').forEach(function(el) { el.classList.remove('active'); });
+        document.querySelectorAll('.view').forEach(function (el) { el.classList.remove('active'); });
         document.getElementById('view-tv').style.display = 'flex';
         window._isTVMode = true;
         // Iniciar reloj
-        window._tvClockInterval = setInterval(function() {
+        window._tvClockInterval = setInterval(function () {
             var clock = document.getElementById('tv-clock');
-            if (clock) clock.textContent = new Date().toLocaleString('es-EC', { weekday:'long', year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+            if (clock) clock.textContent = new Date().toLocaleString('es-EC', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
         }, 1000);
         window._refreshTV();
     };
 
-    window._closeTVMode = function() {
+    window._closeTVMode = function () {
         if (document.fullscreenElement) document.exitFullscreen();
         window._isTVMode = false;
         document.getElementById('view-tv').style.display = 'none';
@@ -2565,21 +2580,21 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     };
 
-    window._refreshTV = async function() {
+    window._refreshTV = async function () {
         if (!window._isTVMode) return;
         var res = await supabase.from('votos').select('*, usuarios(username)').order('created_at', { ascending: false });
         if (res.error) return;
         var data = res.data;
 
-        var totalVotos = data.reduce(function(s, r) { return s + r.cantidad_votos; }, 0);
-        var totalBlancos = data.reduce(function(s, r) { return s + (r.votos_blancos || 0); }, 0);
-        var totalNulos = data.reduce(function(s, r) { return s + (r.votos_nulos || 0); }, 0);
-        var totalSospecha = data.filter(function(r) {
+        var totalVotos = data.reduce(function (s, r) { return s + r.cantidad_votos; }, 0);
+        var totalBlancos = data.reduce(function (s, r) { return s + (r.votos_blancos || 0); }, 0);
+        var totalNulos = data.reduce(function (s, r) { return s + (r.votos_nulos || 0); }, 0);
+        var totalSospecha = data.filter(function (r) {
             if (!r.total_sufragantes || r.total_sufragantes <= 0) return false;
-            var sum = r.cantidad_votos + (r.votos_blancos||0) + (r.votos_nulos||0);
-            return sum !== r.total_sufragantes || (r.votos_nulos||0) > r.total_sufragantes * 0.15;
+            var sum = r.cantidad_votos + (r.votos_blancos || 0) + (r.votos_nulos || 0);
+            return sum !== r.total_sufragantes || (r.votos_nulos || 0) > r.total_sufragantes * 0.15;
         }).length;
-        
+
         // KPIs en header
         document.getElementById('tv-votos-total').textContent = totalVotos.toLocaleString();
 
@@ -2590,7 +2605,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (blanEl) blanEl.textContent = totalBlancos.toLocaleString();
         if (nulEl) nulEl.textContent = totalNulos.toLocaleString();
         if (sosEl) sosEl.textContent = totalSospecha;
-        
+
         var progressPercent = Math.min(100, Math.round((data.length / TOTAL_JUNTAS) * 100));
         document.getElementById('tv-progress-fill').style.width = progressPercent + '%';
         document.getElementById('tv-progress-text').textContent = progressPercent + '% Escrutado';
@@ -2601,9 +2616,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (tTV) {
             var tickerHTML = '';
             var recent = data.slice(0, 15);
-            recent.forEach(function(r) {
+            recent.forEach(function (r) {
                 var user = r.usuarios ? r.usuarios.username : 'Veedor';
-                tickerHTML += '<span class="ticker-item" style="color:#22c55e;">🟢 Mesa ' + r.junta_numero + ' (' + (r.establecimiento||'') + ') — ' + r.cantidad_votos + ' votos — enviado por: ' + user + '</span> &nbsp;•&nbsp; ';
+                tickerHTML += '<span class="ticker-item" style="color:#22c55e;">🟢 Mesa ' + r.junta_numero + ' (' + (r.establecimiento || '') + ') — ' + r.cantidad_votos + ' votos — enviado por: ' + user + '</span> &nbsp;•&nbsp; ';
             });
             tTV.innerHTML = tickerHTML;
         }
@@ -2612,7 +2627,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var feed = document.getElementById('tv-activity-feed');
         if (feed) {
             var feedHTML = '';
-            data.slice(0, 15).forEach(function(r) {
+            data.slice(0, 15).forEach(function (r) {
                 var user = r.usuarios ? r.usuarios.username : 'Veedor';
                 var hora = new Date(r.created_at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
                 var totalCalc = r.cantidad_votos + (r.votos_blancos || 0) + (r.votos_nulos || 0);
@@ -2621,13 +2636,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 var badgeText = isSospecha ? '⚠️ REVISAR' : '✓ OK';
                 feedHTML += `<div style="background:rgba(255,255,255,0.04); border:1px solid ${isSospecha ? '#7f1d1d' : 'rgba(255,255,255,0.08)'}; border-left:3px solid ${badgeColor}; border-radius:8px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-shrink:0;">
                     <div style="flex:1; min-width:0;">
-                        <div style="font-size:0.85rem; font-weight:bold; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Mesa ${r.junta_numero} ${r.genero ? '('+r.genero.charAt(0)+')' : ''} <span style="background:${badgeColor}; color:#fff; padding:1px 5px; border-radius:3px; font-size:0.6rem; font-weight:bold; margin-left:4px;">${badgeText}</span></div>
+                        <div style="font-size:0.85rem; font-weight:bold; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Mesa ${r.junta_numero} ${r.genero ? '(' + r.genero.charAt(0) + ')' : ''} <span style="background:${badgeColor}; color:#fff; padding:1px 5px; border-radius:3px; font-size:0.6rem; font-weight:bold; margin-left:4px;">${badgeText}</span></div>
                         <div style="font-size:0.7rem; color:#64748b; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">📍 ${r.establecimiento || 'Sin recinto'}</div>
                         <div style="font-size:0.7rem; color:#64748b;">👤 ${user} &nbsp;•&nbsp; 🕐 ${hora}</div>
                     </div>
                     <div style="text-align:right; flex-shrink:0;">
                         <div style="font-size:1.2rem; font-weight:bold; color:#3b82f6; line-height:1;">${r.cantidad_votos}</div>
-                        <div style="font-size:0.6rem; color:#475569; margin-top:2px;">B:${r.votos_blancos||0} N:${r.votos_nulos||0}</div>
+                        <div style="font-size:0.6rem; color:#475569; margin-top:2px;">B:${r.votos_blancos || 0} N:${r.votos_nulos || 0}</div>
                     </div>
                 </div>`;
             });
@@ -2637,15 +2652,15 @@ document.addEventListener('DOMContentLoaded', function () {
         // Top Mesas
         var topMesas = document.getElementById('tv-top-mesas');
         if (topMesas) {
-            var sorted = data.slice().sort(function(a, b) { return b.cantidad_votos - a.cantidad_votos; });
+            var sorted = data.slice().sort(function (a, b) { return b.cantidad_votos - a.cantidad_votos; });
             var topHTML = '';
-            sorted.slice(0, 20).forEach(function(r, i) {
+            sorted.slice(0, 20).forEach(function (r, i) {
                 var user = r.usuarios ? r.usuarios.username : '?';
-                var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i+1) + '.';
+                var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + '.';
                 topHTML += `<div style="display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:6px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); flex-shrink:0;">
                     <span style="font-size:0.85rem; min-width:22px; text-align:center;">${medal}</span>
                     <div style="flex:1; min-width:0;">
-                        <div style="font-size:0.78rem; font-weight:bold; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Mesa ${r.junta_numero} ${r.genero ? '('+r.genero.charAt(0)+')' : ''}</div>
+                        <div style="font-size:0.78rem; font-weight:bold; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Mesa ${r.junta_numero} ${r.genero ? '(' + r.genero.charAt(0) + ')' : ''}</div>
                         <div style="font-size:0.65rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r.establecimiento || ''} &bull; ${user}</div>
                     </div>
                     <div style="font-size:0.95rem; font-weight:bold; color:#3b82f6; flex-shrink:0;">${r.cantidad_votos}</div>
@@ -2664,9 +2679,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 alertasFeed.innerHTML = labelHTML + '<div style="text-align:center; color:#334155; font-size:0.75rem; padding:8px;">Sin alertas activas ✓</div>';
             } else {
                 var aHTML = labelHTML;
-                alertas.forEach(function(a) {
+                alertas.forEach(function (a) {
                     var user = a.usuarios ? a.usuarios.username : 'Desconocido';
-                    var h = new Date(a.created_at).toLocaleTimeString('es-EC', { hour:'2-digit', minute:'2-digit' });
+                    var h = new Date(a.created_at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
                     aHTML += `<div style="background:rgba(239,68,68,0.15); border:1px solid #ef4444; border-radius:6px; padding:6px 8px; margin-bottom:4px;">
                         <div style="font-size:0.75rem; font-weight:bold; color:#f87171;">🚨 ${a.establecimiento}</div>
                         <div style="font-size:0.65rem; color:#fca5a5; margin-bottom:2px;">${a.mensaje}</div>
@@ -2681,13 +2696,13 @@ document.addEventListener('DOMContentLoaded', function () {
         var canvas = document.getElementById('chart-tv-distribucion');
         if (canvas) {
             if (tvDistChart) tvDistChart.destroy();
-            var tvTotalL1   = data.reduce(function(s, r) { return s + (r.alc_l1 || 0); }, 0);
-            var tvTotalL4   = data.reduce(function(s, r) { return s + (r.alc_l4 || 0); }, 0);
-            var tvTotalL7   = data.reduce(function(s, r) { return s + (r.alc_l7 || 0); }, 0);
-            var tvTotalL63  = data.reduce(function(s, r) { return s + (r.alc_l63 || 0); }, 0);
-            var tvTotalL105 = data.reduce(function(s, r) { return s + (r.alc_l105 || 0); }, 0);
-            var tvTotalBlancos = data.reduce(function(s, r) { return s + (r.votos_blancos || 0); }, 0);
-            var tvTotalNulos   = data.reduce(function(s, r) { return s + (r.votos_nulos || 0); }, 0);
+            var tvTotalL1 = data.reduce(function (s, r) { return s + (r.alc_l1 || 0); }, 0);
+            var tvTotalL4 = data.reduce(function (s, r) { return s + (r.alc_l4 || 0); }, 0);
+            var tvTotalL7 = data.reduce(function (s, r) { return s + (r.alc_l7 || 0); }, 0);
+            var tvTotalL63 = data.reduce(function (s, r) { return s + (r.alc_l63 || 0); }, 0);
+            var tvTotalL105 = data.reduce(function (s, r) { return s + (r.alc_l105 || 0); }, 0);
+            var tvTotalBlancos = data.reduce(function (s, r) { return s + (r.votos_blancos || 0); }, 0);
+            var tvTotalNulos = data.reduce(function (s, r) { return s + (r.votos_nulos || 0); }, 0);
             var ctx = canvas.getContext('2d');
             tvDistChart = new Chart(ctx, {
                 type: 'doughnut',
@@ -2703,7 +2718,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     ],
                     datasets: [{
                         data: [totalVotos, tvTotalL1, tvTotalL4, tvTotalL7, tvTotalL63, tvTotalL105, tvTotalBlancos, tvTotalNulos],
-                        backgroundColor: ['#3b82f6','#ef4444','#f59e0b','#10b981','#8b5cf6','#ec4899','#71717a','#374151'],
+                        backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#71717a', '#374151'],
                         borderWidth: 0
                     }]
                 },
@@ -2721,7 +2736,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // ================================================
     // CHAT INTERNO (WAR ROOM)
     // ================================================
-    window._toggleChat = function() {
+    window._toggleChat = function () {
         var panel = document.getElementById('chat-panel');
         var fab = document.getElementById('chat-fab');
         panel.classList.toggle('active');
@@ -2748,23 +2763,23 @@ document.addEventListener('DOMContentLoaded', function () {
         var isMine = currentUser && msg.user_id === currentUser.id;
         var div = document.createElement('div');
         div.className = 'chat-msg ' + (isMine ? 'mine' : 'others');
-        
+
         var userHtml = isMine ? '' : '<div class="chat-msg-user">' + (msg.usuarios ? msg.usuarios.username : 'Usuario') + '</div>';
         div.innerHTML = userHtml + '<div>' + msg.mensaje + '</div>';
-        
+
         container.appendChild(div);
-        
+
         if (container.scrollHeight - container.scrollTop < container.clientHeight + 100) {
             container.scrollTop = container.scrollHeight;
         }
     }
 
-    window._sendChatMessage = async function() {
+    window._sendChatMessage = async function () {
         if (!currentUser) return;
         var input = document.getElementById('chat-input');
         var text = input.value.trim();
         if (!text) return;
-        
+
         input.value = '';
         try {
             var res = await supabase.from('mensajes').insert([{
@@ -2772,7 +2787,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 mensaje: text
             }]);
             if (res.error) throw res.error;
-        } catch(e) {
+        } catch (e) {
             showToast('Error enviando mensaje: ' + e.message, 'error');
             input.value = text;
         }
@@ -2784,11 +2799,11 @@ document.addEventListener('DOMContentLoaded', function () {
     function base64ToFile(b64, filename) {
         var arr = b64.split(','), mime = arr[0].match(/:(.*?);/)[1];
         var bstr = atob(arr[1]), n = bstr.length, u8arr = new Uint8Array(n);
-        while(n--){ u8arr[n] = bstr.charCodeAt(n); }
-        return new File([u8arr], filename, {type:mime});
+        while (n--) { u8arr[n] = bstr.charCodeAt(n); }
+        return new File([u8arr], filename, { type: mime });
     }
 
-    window.addEventListener('online', async function() {
+    window.addEventListener('online', async function () {
         showToast('📶 Conexión restaurada. Sincronizando datos pendientes...', 'success');
         var queue = JSON.parse(localStorage.getItem('offlineVotesQueue') || '[]');
         if (queue.length === 0) return;
@@ -2799,7 +2814,7 @@ document.addEventListener('DOMContentLoaded', function () {
             try {
                 var file = base64ToFile(q.evidencia_b64, q.fileName || 'evidencia_offline.jpg');
                 var publicUrl = await uploadFile(file);
-                
+
                 var payload = Object.assign({}, q);
                 delete payload.evidencia_b64;
                 delete payload.fileName;
@@ -2807,13 +2822,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 var res = await supabase.from('votos').insert([payload]);
                 if (res.error) throw res.error;
-            } catch(e) {
+            } catch (e) {
                 console.error('Error sync offline:', e);
                 failedQueue.push(q);
             }
         }
         localStorage.setItem('offlineVotesQueue', JSON.stringify(failedQueue));
-        if(failedQueue.length === 0) showToast('✅ Todos los votos offline han sido sincronizados.');
+        if (failedQueue.length === 0) showToast('✅ Todos los votos offline han sido sincronizados.');
         else showToast('⚠️ Algunos votos no se pudieron subir. Se reintentará.', 'error');
     });
 
@@ -2822,7 +2837,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // ================================================
     var btnLogin = document.getElementById('btn-login');
     if (btnLogin) {
-        btnLogin.addEventListener('click', function(e) {
+        btnLogin.addEventListener('click', function (e) {
             e.preventDefault();
             login();
         });
@@ -2833,11 +2848,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (mForm) mForm.addEventListener('submit', submitVote);
     var fInput = document.getElementById('evidencia-archivo');
     if (fInput) {
-        fInput.addEventListener('change', function(e) {
+        fInput.addEventListener('change', function (e) {
             var fn = document.getElementById('file-name');
             var fw = document.querySelector('.file-upload-wrapper');
             if (e.target.files.length > 0) { fn.textContent = e.target.files[0].name; fw.classList.add('has-file'); }
-            else { fn.textContent = 'Toca aquí para seleccionar un archivo'; fw.classList.remove('has-file'); }
+            else { fn.textContent = 'Seleccione o adjunte un archivo'; fw.classList.remove('has-file'); }
         });
     }
 
@@ -2883,15 +2898,15 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         darkModeBtn.addEventListener('mousedown', dragStart);
-        document.addEventListener('mousemove', dragMove, {passive: false});
+        document.addEventListener('mousemove', dragMove, { passive: false });
         document.addEventListener('mouseup', dragEnd);
 
-        darkModeBtn.addEventListener('touchstart', dragStart, {passive: false});
-        document.addEventListener('touchmove', dragMove, {passive: false});
+        darkModeBtn.addEventListener('touchstart', dragStart, { passive: false });
+        document.addEventListener('touchmove', dragMove, { passive: false });
         document.addEventListener('touchend', dragEnd);
 
         // Interceptar click original para no disparar toggle si se arrastró
-        darkModeBtn.addEventListener('click', function(e) {
+        darkModeBtn.addEventListener('click', function (e) {
             if (hasMoved) {
                 e.preventDefault();
                 e.stopImmediatePropagation();
@@ -2902,13 +2917,13 @@ document.addEventListener('DOMContentLoaded', function () {
     // ================================================
     // GENERADOR LEGAL DE IMPUGNACIÓN (PDF)
     // ================================================
-    window._generateImpugnacion = function(b64Data) {
+    window._generateImpugnacion = function (b64Data) {
         if (typeof window.jspdf === 'undefined' || typeof window.jspdf.jsPDF === 'undefined') {
             return showToast('El generador de PDF aún está cargando. Intenta de nuevo.', 'error');
         }
         var rec = JSON.parse(decodeURIComponent(atob(b64Data)));
         var d = new Date().toLocaleDateString('es-EC', { year: 'numeric', month: 'long', day: 'numeric' });
-        
+
         showToast('Generando PDF Legal...', 'success');
 
         var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
@@ -2977,7 +2992,7 @@ document.addEventListener('DOMContentLoaded', function () {
             ['Votos Blancos:', String(rec.votos_blancos || 0)],
             ['Votos Nulos:', String(rec.votos_nulos || 0)]
         ];
-        tableData.forEach(function(row, i) {
+        tableData.forEach(function (row, i) {
             doc.setFillColor(i % 2 === 0 ? 245 : 255, i % 2 === 0 ? 245 : 255, i % 2 === 0 ? 245 : 255);
             doc.rect(margin, y, colW1, rowH, 'FD');
             doc.rect(margin + colW1, y, colW2, rowH, 'FD');

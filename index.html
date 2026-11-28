@@ -14,7 +14,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
     <!-- Manifest PWA -->
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#2563eb">
+    <meta name="theme-color" content="#18181b">
     <link rel="apple-touch-icon"
         href="https://res.cloudinary.com/jellvthl/image/upload/v1794291401/9499f6c9-1f56-4e02-93b3-c217c443c969.png">
 
@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
-    <link rel="stylesheet" href="style.css?v=9">
+    <link rel="stylesheet" href="style.css?v=11">
 </head>
 
 <body class="is-login-screen">
@@ -36,16 +36,17 @@
         <!-- Vista de Autenticación (Login) -->
         <section id="view-auth" class="view active">
             <div class="login-glass-panel">
-                <div class="logo-container" style="width: 100px; height: 100px; margin: 0 auto 15px;">
+                <div class="logo-container">
                     <img src="https://res.cloudinary.com/jellvthl/image/upload/v1794291401/9499f6c9-1f56-4e02-93b3-c217c443c969.png"
                         alt="Logo Fabián Robles" class="app-logo">
                 </div>
-                <h1 class="login-title" style="text-align: center;">Bienvenido</h1>
+                <h1 class="login-title">Acceso al Sistema</h1>
+                <div class="login-subtitle">Control y Gestión Electoral</div>
 
                 <form id="form-login">
                     <div class="form-group text-left">
                         <label for="login-email" class="login-label">Usuario</label>
-                        <input type="text" id="login-email" class="login-input" required placeholder="ej: admin">
+                        <input type="text" id="login-email" class="login-input" required placeholder="Ingrese su usuario">
                     </div>
                     <div class="form-group text-left">
                         <label for="login-password" class="login-label">Contraseña</label>
@@ -56,23 +57,23 @@
                         <label class="remember-me">
                             <input type="checkbox"> Recordarme
                         </label>
-                        <a href="#" class="forgot-password">¿Olvidaste tu contraseña?</a>
+                        <a href="#" class="forgot-password">¿Olvidó su contraseña?</a>
                     </div>
 
                     <!-- ACEPTACIÓN LEGAL -->
-                    <div style="background:rgba(35,35,38,0.68); border:1.5px solid rgba(255,255,255,0.22); border-radius:14px; padding:16px; margin-bottom:16px; display:flex; flex-direction:column; gap:12px;">
-                        <div style="font-size:0.72rem; font-weight:700; color:#e4e4e7; text-transform:uppercase; letter-spacing:1px; margin-bottom:2px;">🛡️ Requerido para acceder</div>
-                        <label style="display:flex; align-items:flex-start; gap:12px; cursor:pointer; line-height:1.5; user-select:none;">
-                            <input type="checkbox" id="chk-terminos" autocomplete="off" style="margin-top:3px; accent-color:#52525b; width:18px; height:18px; flex-shrink:0; cursor:pointer;" onchange="window._checkLegalBoxes()">
-                            <span style="font-size:0.84rem; color:#f4f4f5; font-weight:500;">He leído y acepto los
-                                <a href="#" onclick="window._openLegal('terminos'); return false;" style="color:#ffffff; font-weight:700; text-decoration:underline; text-underline-offset:2px;">Términos y Condiciones</a>
+                    <div style="background:rgba(24,24,27,0.72); border:1px solid rgba(255,255,255,0.16); border-radius:6px; padding:14px; margin-bottom:16px; display:flex; flex-direction:column; gap:10px;">
+                        <div style="font-size:0.7rem; font-weight:700; color:#d4d4d8; text-transform:uppercase; letter-spacing:1px; margin-bottom:2px;">Requerido para acceder</div>
+                        <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; line-height:1.45; user-select:none;">
+                            <input type="checkbox" id="chk-terminos" autocomplete="off" style="margin-top:3px; accent-color:#52525b; width:16px; height:16px; flex-shrink:0; cursor:pointer;" onchange="window._checkLegalBoxes()">
+                            <span style="font-size:0.82rem; color:#e4e4e7; font-weight:400;">He leído y acepto los
+                                <a href="#" onclick="window._openLegal('terminos'); return false;" style="color:#ffffff; font-weight:600; text-decoration:underline; text-underline-offset:2px;">Términos y Condiciones</a>
                                 de uso de esta plataforma.
                             </span>
                         </label>
-                        <label style="display:flex; align-items:flex-start; gap:12px; cursor:pointer; line-height:1.5; user-select:none;">
-                            <input type="checkbox" id="chk-privacidad" autocomplete="off" style="margin-top:3px; accent-color:#52525b; width:18px; height:18px; flex-shrink:0; cursor:pointer;" onchange="window._checkLegalBoxes()">
-                            <span style="font-size:0.84rem; color:#f4f4f5; font-weight:500;">He leído y acepto la
-                                <a href="#" onclick="window._openLegal('privacidad'); return false;" style="color:#ffffff; font-weight:700; text-decoration:underline; text-underline-offset:2px;">Política de Privacidad y Cookies</a>.
+                        <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; line-height:1.45; user-select:none;">
+                            <input type="checkbox" id="chk-privacidad" autocomplete="off" style="margin-top:3px; accent-color:#52525b; width:16px; height:16px; flex-shrink:0; cursor:pointer;" onchange="window._checkLegalBoxes()">
+                            <span style="font-size:0.82rem; color:#e4e4e7; font-weight:400;">He leído y acepto la
+                                <a href="#" onclick="window._openLegal('privacidad'); return false;" style="color:#ffffff; font-weight:600; text-decoration:underline; text-underline-offset:2px;">Política de Privacidad y Cookies</a>.
                             </span>
                         </label>
                     </div>
@@ -82,8 +83,8 @@
                             Ingresar
                         </button>
                         <button type="button" class="btn btn-secondary" onclick="window._openTVMode()"
-                            style="font-size: 1.1rem; padding: 12px; border-radius: 12px; font-weight: bold; background: rgba(255, 255, 255, 0.14); border: 1.5px solid rgba(255, 255, 255, 0.35); color: #ffffff;">
-                            📺 Entrar a Modo TV
+                            style="font-size: 0.9rem; padding: 11px; border-radius: 6px; font-weight: 600; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); color: #f4f4f5;">
+                            Entrar a Modo TV
                         </button>
                     </div>
                 </form>
@@ -97,8 +98,8 @@
                     <img src="https://res.cloudinary.com/jellvthl/image/upload/v1794291401/9499f6c9-1f56-4e02-93b3-c217c443c969.png"
                         alt="Logo" class="admin-logo">
                     <div>
-                        <h2 style="margin:0; font-size:1.1rem;">Panel de Administración</h2>
-                        <p style="margin:0; font-size:0.8rem; color:var(--text-muted);">Campaña Fabián Robles</p>
+                        <h2>Panel de Administración</h2>
+                        <p class="header-subtitle">Sistema de Control Electoral</p>
                     </div>
                 </div>
                 <div style="display:flex; align-items:center; gap:10px;">
@@ -106,7 +107,7 @@
                         style="font-weight:bold; color:var(--primary); font-size:0.9rem;"></span>
                     <button class="btn btn-secondary btn-small" onclick="window._exportPDF()"
                         title="Exportar Informe Ejecutivo a PDF" id="btn-export-pdf">
-                        📄 PDF
+                        Exportar PDF
                     </button>
                     <button class="btn-icon btn-danger-icon" onclick="app.logout()" title="Cerrar Sesión">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -127,51 +128,45 @@
             <!-- Stats Cards -->
             <div class="admin-stats-grid">
                 <div class="admin-stat-card accent-blue">
-                    <div class="stat-card-icon">🗳️</div>
                     <div class="stat-card-info">
                         <div class="stat-card-number" id="admin-total-votos">—</div>
                         <div class="stat-card-label">Votos Fabián</div>
                     </div>
                 </div>
                 <div class="admin-stat-card accent-green">
-                    <div class="stat-card-icon">📋</div>
                     <div class="stat-card-info">
                         <div class="stat-card-number" id="admin-total-mesas">—</div>
                         <div class="stat-card-label">Mesas Reportadas</div>
                     </div>
                 </div>
                 <div class="admin-stat-card accent-navy">
-                    <div class="stat-card-icon">👥</div>
                     <div class="stat-card-info">
                         <div class="stat-card-number" id="admin-total-usuarios">—</div>
                         <div class="stat-card-label">Usuarios</div>
                     </div>
                 </div>
-                <div class="admin-stat-card" style="border-left:4px solid #6b7280;">
-                    <div class="stat-card-icon">⚪</div>
+                <div class="admin-stat-card" style="border-left:4px solid #64748b;">
                     <div class="stat-card-info">
                         <div class="stat-card-number" id="admin-total-blancos">—</div>
                         <div class="stat-card-label">Votos Blancos (Alc.)</div>
                     </div>
                 </div>
-                <div class="admin-stat-card" style="border-left:4px solid #ef4444;">
-                    <div class="stat-card-icon">❌</div>
+                <div class="admin-stat-card" style="border-left:4px solid #b91c1c;">
                     <div class="stat-card-info">
                         <div class="stat-card-number" id="admin-total-nulos">—</div>
                         <div class="stat-card-label">Votos Nulos (Alc.)</div>
                     </div>
                 </div>
-                <div class="admin-stat-card" style="border-left:4px solid #f59e0b;">
-                    <div class="stat-card-icon">🕒</div>
+                <div class="admin-stat-card" style="border-left:4px solid #b45309;">
                     <div class="stat-card-info">
                         <div class="stat-card-number" id="admin-pendientes">—</div>
                         <div class="stat-card-label">Mesas Pendientes</div>
                     </div>
                 </div>
                 <!-- Botón Limpiar Datos -->
-                <button class="btn btn-secondary btn-small btn-block mt-3" style="grid-column: 1 / -1; background:#7f1d1d; color:#fca5a5; border-color:#ef4444;"
+                <button class="btn btn-secondary btn-small btn-block mt-3" style="grid-column: 1 / -1; background:transparent; color:var(--danger); border:1px solid var(--danger);"
                     onclick="window._clearData()">
-                    🗑️ Limpiar Datos (Test)
+                    Limpiar Datos de Prueba
                 </button>
             </div>
 
@@ -189,11 +184,11 @@
 
             <!-- MARCADOR CANDIDATOS ADMIN -->
             <div class="glass-panel" style="padding:0; overflow:hidden; margin-bottom:20px;">
-                <div style="display:flex; border-bottom:2px solid var(--surface-border); overflow-x:auto;">
-                    <button id="adm-tab-alcalde" onclick="window._admSwitchTab('alcalde')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:700; color:var(--primary); font-size:0.85rem; cursor:pointer; white-space:nowrap; border-bottom:3px solid var(--primary); margin-bottom:-2px;">🏛️ Alcalde</button>
-                    <button id="adm-tab-prefecto" onclick="window._admSwitchTab('prefecto')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">👑 Prefecto</button>
-                    <button id="adm-tab-cu" onclick="window._admSwitchTab('cu')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">🏙️ Conc. Urb.</button>
-                    <button id="adm-tab-cr" onclick="window._admSwitchTab('cr')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">🌾 Conc. Rur.</button>
+                <div style="display:flex; border-bottom:1px solid var(--surface-border); overflow-x:auto;">
+                    <button id="adm-tab-alcalde" onclick="window._admSwitchTab('alcalde')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:700; color:var(--primary); font-size:0.85rem; cursor:pointer; white-space:nowrap; border-bottom:3px solid var(--primary); margin-bottom:-1px;">Alcalde</button>
+                    <button id="adm-tab-prefecto" onclick="window._admSwitchTab('prefecto')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">Prefecto</button>
+                    <button id="adm-tab-cu" onclick="window._admSwitchTab('cu')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">Conc. Urbanos</button>
+                    <button id="adm-tab-cr" onclick="window._admSwitchTab('cr')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">Conc. Rurales</button>
                 </div>
                 <div id="adm-panel-alcalde" style="padding:16px;"><div id="adm-scores-alcalde" style="display:flex; flex-direction:column; gap:8px;"></div></div>
                 <div id="adm-panel-prefecto" style="padding:16px; display:none;"><div id="adm-scores-prefecto" style="display:flex; flex-direction:column; gap:8px;"></div></div>
@@ -205,7 +200,7 @@
             <div class="admin-middle-grid">
                 <!-- Chart Barras -->
                 <div class="glass-panel admin-chart-panel" style="margin-bottom:0;">
-                    <h3 class="section-title">📊 Votos por Mesa Receptora</h3>
+                    <h3 class="section-title">Votos por Mesa Receptora</h3>
                     <div class="chart-container" style="height:250px;">
                         <canvas id="chart-votos"></canvas>
                     </div>
@@ -216,20 +211,23 @@
 
                 <!-- Mapa Interactivo -->
                 <div class="glass-panel" style="margin-bottom:0; grid-column: 1 / -1;">
-                    <h3 class="section-title">🗺️ Mapa Táctico de Escrutinio</h3>
-                    <div id="map-admin" style="height: 350px; border-radius: 12px; z-index: 1;"></div>
+                    <h3 class="section-title">Mapa de Escrutinio</h3>
+                    <div id="map-admin" style="height: 350px; border-radius: 8px; z-index: 1;"></div>
                     <!-- Leyenda del mapa -->
                     <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:10px; font-size:0.8rem; color:var(--text-muted); align-items:center;">
                         <span style="display:flex; align-items:center; gap:5px;">
-                            <span style="background:#3b82f6; border:2px solid #1d4ed8; border-radius:50%; width:14px; height:14px; flex-shrink:0; display:inline-block;"></span>
+                            <span style="background:#3b82f6; border:2px solid #1d4ed8; border-radius:50%; width:12px; height:12px; flex-shrink:0; display:inline-block;"></span>
                             Persona instalada (Asistencia)
                         </span>
                         <span style="display:flex; align-items:center; gap:5px;">
-                            <span style="background:#22c55e; border:2px solid #16a34a; border-radius:50%; width:14px; height:14px; flex-shrink:0; display:inline-block;"></span>
+                            <span style="background:#16a34a; border:2px solid #15803d; border-radius:50%; width:12px; height:12px; flex-shrink:0; display:inline-block;"></span>
                             Mesa con votos reportados
                         </span>
-                        <span style="display:flex; align-items:center; gap:5px;">🚨 SOS Alerta activa</span>
-                        <span style="color:var(--text-muted); font-style:italic;">Toca un marcador para ver el nombre del usuario</span>
+                        <span style="display:flex; align-items:center; gap:5px;">
+                            <span style="background:#b91c1c; border:2px solid #7f1d1d; border-radius:50%; width:12px; height:12px; flex-shrink:0; display:inline-block;"></span>
+                            Alerta SOS activa
+                        </span>
+                        <span style="color:var(--text-muted); font-style:italic;">Seleccione un marcador para ver detalles</span>
                     </div>
                 </div>
 
@@ -237,7 +235,7 @@
                 <div style="display:flex; flex-direction:column; gap:20px;">
                     <!-- Chart Dona -->
                     <div class="glass-panel" style="padding:20px;">
-                        <h3 class="section-title">🎯 Distribución de Votos</h3>
+                        <h3 class="section-title">Distribución de Votos</h3>
                         <div class="chart-container" style="height:150px; position:relative;">
                             <canvas id="chart-distribucion"></canvas>
                         </div>
@@ -247,10 +245,10 @@
                     <div class="glass-panel ranking-panel" style="flex:1; padding:20px;">
                         <div
                             style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-                            <h3 class="section-title" style="margin:0;">🏆 Top Recintos</h3>
+                            <h3 class="section-title" style="margin:0;">Top Recintos</h3>
                             <button id="btn-clear-filter" class="btn btn-secondary btn-small"
-                                style="display:none; font-size:0.7rem; padding:4px 8px;"
-                                onclick="window._clearFilter()">✖ Limpiar</button>
+                                style="display:none; font-size:0.75rem; padding:4px 10px;"
+                                onclick="window._clearFilter()">Limpiar filtro</button>
                         </div>
                         <div id="ranking-list" class="ranking-list">
                             <div class="skeleton-row" style="height:40px; margin-bottom:10px;"></div>
@@ -264,27 +262,27 @@
             <!-- TABLA COMPLETA DE VOTOS (Admin) -->
             <div class="glass-panel mt-4" style="margin-bottom:20px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
-                    <h3 class="section-title" style="margin:0;">📊 Todos los Registros de Mesas</h3>
+                    <h3 class="section-title" style="margin:0;">Registros de Mesas</h3>
                     <div style="display:flex; gap:8px;">
-                        <button class="btn-refresh" onclick="window._exportarExcelAvanzado()">📊 Excel</button>
-                        <button class="btn-refresh" onclick="window._exportPDF()">📄 PDF</button>
+                        <button class="btn-refresh" onclick="window._exportarExcelAvanzado()">Exportar Excel</button>
+                        <button class="btn-refresh" onclick="window._exportPDF()">Exportar PDF</button>
                     </div>
                 </div>
                 <div style="display:flex; gap:6px; margin-bottom:12px; overflow-x:auto;">
-                    <button id="adm-ttab-alcalde" onclick="window._admTableTab('alcalde')" style="padding:6px 14px; border-radius:8px; border:2px solid var(--primary); background:var(--primary); color:#fff; font-size:0.8rem; font-weight:700; cursor:pointer; white-space:nowrap;">🏛️ Alcalde</button>
-                    <button id="adm-ttab-prefecto" onclick="window._admTableTab('prefecto')" style="padding:6px 14px; border-radius:8px; border:2px solid var(--surface-border); background:transparent; color:var(--text-muted); font-size:0.8rem; font-weight:600; cursor:pointer; white-space:nowrap;">👑 Prefecto</button>
-                    <button id="adm-ttab-cu" onclick="window._admTableTab('cu')" style="padding:6px 14px; border-radius:8px; border:2px solid var(--surface-border); background:transparent; color:var(--text-muted); font-size:0.8rem; font-weight:600; cursor:pointer; white-space:nowrap;">🏙️ C. Urb.</button>
-                    <button id="adm-ttab-cr" onclick="window._admTableTab('cr')" style="padding:6px 14px; border-radius:8px; border:2px solid var(--surface-border); background:transparent; color:var(--text-muted); font-size:0.8rem; font-weight:600; cursor:pointer; white-space:nowrap;">🌾 C. Rur.</button>
+                    <button id="adm-ttab-alcalde" onclick="window._admTableTab('alcalde')" style="padding:6px 14px; border-radius:6px; border:1.5px solid var(--primary); background:var(--primary); color:#fff; font-size:0.8rem; font-weight:700; cursor:pointer; white-space:nowrap;">Alcalde</button>
+                    <button id="adm-ttab-prefecto" onclick="window._admTableTab('prefecto')" style="padding:6px 14px; border-radius:6px; border:1.5px solid var(--surface-border); background:transparent; color:var(--text-muted); font-size:0.8rem; font-weight:600; cursor:pointer; white-space:nowrap;">Prefecto</button>
+                    <button id="adm-ttab-cu" onclick="window._admTableTab('cu')" style="padding:6px 14px; border-radius:6px; border:1.5px solid var(--surface-border); background:transparent; color:var(--text-muted); font-size:0.8rem; font-weight:600; cursor:pointer; white-space:nowrap;">Conc. Urb.</button>
+                    <button id="adm-ttab-cr" onclick="window._admTableTab('cr')" style="padding:6px 14px; border-radius:6px; border:1.5px solid var(--surface-border); background:transparent; color:var(--text-muted); font-size:0.8rem; font-weight:600; cursor:pointer; white-space:nowrap;">Conc. Rur.</button>
                 </div>
-                <input type="text" id="admin-search-votos" class="search-input" placeholder="🔍 Buscar por mesa, recinto o usuario...">
+                <input type="text" id="admin-search-votos" class="search-input" placeholder="Buscar por mesa, recinto o usuario...">
                 <div class="table-responsive">
                     <table class="data-table">
                         <thead>
                             <tr id="admin-table-head">
                                 <th>Mesa / Establ.</th>
-                                <th style="color:#3b82f6; font-weight:900;">Fabián (L17-18)</th>
+                                <th style="color:var(--primary); font-weight:800;">Fabián (L17-18)</th>
                                 <th>L1 Lucero</th><th>L4 Ponce</th><th>L7 Jácome</th><th>L63 Cast.</th><th>L105 Proaño</th>
-                                <th>⚪ Bl.</th><th>❌ Nul.</th>
+                                <th>Blancos</th><th>Nulos</th>
                                 <th>Padrón</th><th>Hora</th><th>GPS</th><th>Acta</th><th>Usuario</th>
                             </tr>
                         </thead>
@@ -304,7 +302,7 @@
             <div class="admin-bottom-grid">
                 <!-- Create user form -->
                 <div class="glass-panel">
-                    <h3 class="section-title">➕ Crear Usuario</h3>
+                    <h3 class="section-title">Crear Usuario</h3>
                     <form id="form-create-user">
                         <div class="form-group">
                             <label for="new-username">Nombre de Usuario</label>
@@ -317,8 +315,8 @@
                         <div class="form-group">
                             <label for="new-role">Rol del Usuario</label>
                             <select id="new-role" class="custom-select">
-                                <option value="mesa">📋 Mesa Receptora</option>
-                                <option value="base">🖥️ Equipo Base (Dashboard)</option>
+                                <option value="mesa">Mesa Receptora</option>
+                                <option value="base">Equipo Base (Dashboard)</option>
                             </select>
                         </div>
                         <button type="submit" class="btn btn-primary btn-block">
@@ -330,15 +328,14 @@
                 <!-- Users Table -->
                 <div class="glass-panel">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-                        <h3 class="section-title" style="margin:0;">👤 Usuarios</h3>
-                        <div>
-                            <button class="btn-refresh" onclick="window._exportUsersExcel()" title="Exportar a Excel">📊
-                                Excel</button>
-                            <button class="btn-refresh" onclick="window._reloadUsers()" title="Actualizar">🔄</button>
+                        <h3 class="section-title" style="margin:0;">Usuarios</h3>
+                        <div style="display:flex; gap:6px;">
+                            <button class="btn-refresh" onclick="window._exportUsersExcel()" title="Exportar a Excel">Exportar Excel</button>
+                            <button class="btn-refresh" onclick="window._reloadUsers()" title="Actualizar">Actualizar</button>
                         </div>
                     </div>
 
-                    <input type="text" id="admin-search-users" class="search-input" placeholder="🔍 Buscar usuario...">
+                    <input type="text" id="admin-search-users" class="search-input" placeholder="Buscar usuario...">
 
                     <div class="table-responsive">
                         <table class="data-table">
@@ -370,58 +367,64 @@
         <!-- Vista de Mesa Receptora -->
         <section id="view-mesa" class="view">
             <header class="app-header">
-                <div style="width: 24px;"></div> <!-- Espaciador -->
-                <h2>Registro de Mesa</h2>
-                <div style="display:flex; align-items:center; gap:12px;">
-                    <span class="header-username"
-                        style="font-weight:bold; color:var(--primary); font-size:0.9rem;"></span>
-                    <button class="btn-icon" onclick="app.logout()" title="Cerrar Sesión" style="color: var(--danger);">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                <div class="admin-header-brand">
+                    <img src="https://res.cloudinary.com/jellvthl/image/upload/v1794291401/9499f6c9-1f56-4e02-93b3-c217c443c969.png"
+                        alt="Logo" class="admin-logo">
+                    <div>
+                        <h2>Registro de Mesa</h2>
+                        <p class="header-subtitle">Módulo de Junta Receptora</p>
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <span class="header-username"></span>
+                    <button class="btn-icon" onclick="app.logout()" title="Cerrar Sesión">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2">
                             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                             <polyline points="16 17 21 12 16 7"></polyline>
                             <line x1="21" y1="12" x2="9" y2="12"></line>
                         </svg>
                     </button>
+                </div>
             </header>
 
             <!-- Instalación de Mesa (Asistencia) -->
-            <div class="glass-panel"
-                style="margin-bottom: 20px; background: rgba(59, 130, 246, 0.1); border-color: var(--primary);">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
-                    <h3 style="color: var(--primary); margin:0;">☀️ Paso 1: Instalación</h3>
+            <div class="glass-panel" style="margin-bottom: 18px;">
+                <div class="step-header">
+                    <h3 class="section-title" style="color: var(--text); margin:0 !important;"><span class="step-badge">Paso 1</span>Instalación de Mesa</h3>
                     <button class="btn btn-danger btn-small sos-flash" onclick="window._reportarSOS()"
-                        style="padding:4px 8px; font-size:0.8rem;">🚨 SOS</button>
+                        style="padding:5px 11px; font-size:0.74rem; text-transform:uppercase; letter-spacing:0.6px;">Alerta SOS</button>
                 </div>
-                <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:12px;">Al llegar a tu recinto,
-                    confírmanos que ya estás en tu mesa.</p>
+                <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">Al llegar al recinto electoral, confirme su instalación en la mesa asignada.</p>
                 <div class="form-group" style="margin-bottom:12px;">
                     <input type="text" id="asistencia-establecimiento"
-                        placeholder="Establecimiento (Ej. Escuela Montalvo)" style="padding:10px; font-size:0.9rem;">
+                        placeholder="Recinto electoral (Ej. Escuela Montalvo)">
                 </div>
                 <button class="btn btn-primary btn-block" id="btn-asistencia" onclick="window._reportarAsistencia()">
-                    📍 Confirmar Asistencia (GPS)
+                    Confirmar Asistencia
                 </button>
             </div>
 
             <!-- Registro de Resultados -->
             <div class="glass-panel">
-                <h3 style="margin-bottom: 20px;">🗳️ Paso 2: Resultados (5:00 PM)</h3>
+                <div class="step-header">
+                    <h3 class="section-title" style="color: var(--text); margin:0 !important;"><span class="step-badge">Paso 2</span>Registro de Resultados</h3>
+                </div>
                 <form id="form-mesa">
                     <!-- Info de la Mesa -->
                     <div class="form-group">
                         <label for="establecimiento-mesa">Establecimiento de Votación</label>
                         <input type="text" id="establecimiento-mesa" required placeholder="Ej. Escuela Fiscal Juan Montalvo">
                     </div>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
                         <div class="form-group">
                             <label for="numero-junta">Número de Junta</label>
                             <input type="number" id="numero-junta" required placeholder="Ej. 12" min="1">
                         </div>
                         <div class="form-group">
                             <label for="genero-junta">Género de la Junta</label>
-                            <select id="genero-junta" required style="width:100%; padding:14px 16px; border-radius:12px; border:2px solid var(--surface-border); font-size:1rem; font-family:inherit; background-color:var(--surface); color:var(--text); transition:all 0.3s;">
-                                <option value="" disabled selected>Género</option>
+                            <select id="genero-junta" required class="custom-select">
+                                <option value="" disabled selected>Seleccione</option>
                                 <option value="Masculino">Masculino (M)</option>
                                 <option value="Femenino">Femenino (F)</option>
                             </select>
@@ -429,184 +432,194 @@
                     </div>
 
                     <!-- PREFECTO -->
-                    <div class="dignidad-section" style="background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.3); border-radius:14px; padding:16px; margin-bottom:18px;">
-                        <h4 style="color:#7c3aed; margin:0 0 14px; font-size:1rem; display:flex; align-items:center; gap:8px;">👑 PREFECTO</h4>
-                        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:#7c3aed;">Lista 4 – Edison Romo</label>
-                                <input type="number" id="pref-l4" required placeholder="0" min="0">
+                    <div class="dignidad-section">
+                        <h4>Prefecto</h4>
+                        <div class="dignidad-body">
+                            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 4 – Edison Romo</label>
+                                    <input type="number" id="pref-l4" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 7 – Lucia Poso</label>
+                                    <input type="number" id="pref-l7" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 63 – Julio Robles</label>
+                                    <input type="number" id="pref-l63" required placeholder="0" min="0">
+                                </div>
                             </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:#7c3aed;">Lista 7 – Lucia Poso</label>
-                                <input type="number" id="pref-l7" required placeholder="0" min="0">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:#7c3aed;">Lista 63 – Julio Robles</label>
-                                <input type="number" id="pref-l63" required placeholder="0" min="0">
-                            </div>
-                        </div>
-                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:var(--text-muted);">⚪ Blancos Prefecto</label>
-                                <input type="number" id="pref-blancos" required placeholder="0" min="0">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:var(--text-muted);">❌ Nulos Prefecto</label>
-                                <input type="number" id="pref-nulos" required placeholder="0" min="0">
+                            <div class="dignidad-subrow" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Blancos</label>
+                                    <input type="number" id="pref-blancos" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Nulos</label>
+                                    <input type="number" id="pref-nulos" required placeholder="0" min="0">
+                                </div>
                             </div>
                         </div>
                     </div>
 
                     <!-- ALCALDE -->
-                    <div class="dignidad-section" style="background:rgba(59,130,246,0.08); border:2px solid rgba(59,130,246,0.4); border-radius:14px; padding:16px; margin-bottom:18px;">
-                        <h4 style="color:var(--primary); margin:0 0 14px; font-size:1rem; display:flex; align-items:center; gap:8px;">🏛️ ALCALDE</h4>
-                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:var(--text-muted);">Lista 1 – Raúl Lucero</label>
-                                <input type="number" id="alc-l1" required placeholder="0" min="0">
+                    <div class="dignidad-section">
+                        <h4>Alcalde</h4>
+                        <div class="dignidad-body">
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 1 – Raúl Lucero</label>
+                                    <input type="number" id="alc-l1" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 4 – Andrés Ponce</label>
+                                    <input type="number" id="alc-l4" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 7 – Gabriel Jácome</label>
+                                    <input type="number" id="alc-l7" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group dignidad-highlight" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem; color:var(--text); font-weight:700;">Lista 17-18 – Fabián Robles</label>
+                                    <input type="number" id="cantidad-votos" required placeholder="0" min="0" style="border-color:var(--primary); font-weight:700;">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 63 – Rubén Castillo</label>
+                                    <input type="number" id="alc-l63" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 105 – Javier Proaño</label>
+                                    <input type="number" id="alc-l105" required placeholder="0" min="0">
+                                </div>
                             </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:var(--text-muted);">Lista 4 – Andrés Ponce</label>
-                                <input type="number" id="alc-l4" required placeholder="0" min="0">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:var(--text-muted);">Lista 7 – Gabriel Jácome</label>
-                                <input type="number" id="alc-l7" required placeholder="0" min="0">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0; border:2px solid var(--primary); border-radius:10px; padding:8px;">
-                                <label style="font-size:0.8rem; color:var(--primary); font-weight:bold;">✅ Lista 17-18 – FABIÁN ROBLES</label>
-                                <input type="number" id="cantidad-votos" required placeholder="0" min="0" style="border-color:var(--primary); font-weight:bold;">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:var(--text-muted);">Lista 63 – Rubén Castillo</label>
-                                <input type="number" id="alc-l63" required placeholder="0" min="0">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:var(--text-muted);">Lista 105 – Javier Proaño</label>
-                                <input type="number" id="alc-l105" required placeholder="0" min="0">
-                            </div>
-                        </div>
-                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:var(--text-muted);">⚪ Blancos Alcalde</label>
-                                <input type="number" id="votos-blancos" required placeholder="0" min="0">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:var(--text-muted);">❌ Nulos Alcalde</label>
-                                <input type="number" id="votos-nulos" required placeholder="0" min="0">
+                            <div class="dignidad-subrow" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Blancos</label>
+                                    <input type="number" id="votos-blancos" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Nulos</label>
+                                    <input type="number" id="votos-nulos" required placeholder="0" min="0">
+                                </div>
                             </div>
                         </div>
                     </div>
 
                     <!-- CONCEJALES URBANOS -->
-                    <div class="dignidad-section" style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); border-radius:14px; padding:16px; margin-bottom:18px;">
-                        <h4 style="color:#059669; margin:0 0 14px; font-size:1rem; display:flex; align-items:center; gap:8px;">🏙️ CONCEJALES URBANOS</h4>
-                        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:#059669;">Lista 1</label>
-                                <input type="number" id="cu-l1" required placeholder="0" min="0">
+                    <div class="dignidad-section">
+                        <h4>Concejales Urbanos</h4>
+                        <div class="dignidad-body">
+                            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 1</label>
+                                    <input type="number" id="cu-l1" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 4</label>
+                                    <input type="number" id="cu-l4" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 7</label>
+                                    <input type="number" id="cu-l7" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 17-18</label>
+                                    <input type="number" id="cu-l1718" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 63</label>
+                                    <input type="number" id="cu-l63" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 105</label>
+                                    <input type="number" id="cu-l105" required placeholder="0" min="0">
+                                </div>
                             </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:#059669;">Lista 4</label>
-                                <input type="number" id="cu-l4" required placeholder="0" min="0">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:#059669;">Lista 7</label>
-                                <input type="number" id="cu-l7" required placeholder="0" min="0">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:#059669;">Lista 17-18</label>
-                                <input type="number" id="cu-l1718" required placeholder="0" min="0">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:#059669;">Lista 63</label>
-                                <input type="number" id="cu-l63" required placeholder="0" min="0">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:#059669;">Lista 105</label>
-                                <input type="number" id="cu-l105" required placeholder="0" min="0">
-                            </div>
-                        </div>
-                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:var(--text-muted);">⚪ Blancos Urb.</label>
-                                <input type="number" id="cu-blancos" required placeholder="0" min="0">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:var(--text-muted);">❌ Nulos Urb.</label>
-                                <input type="number" id="cu-nulos" required placeholder="0" min="0">
+                            <div class="dignidad-subrow" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Blancos</label>
+                                    <input type="number" id="cu-blancos" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Nulos</label>
+                                    <input type="number" id="cu-nulos" required placeholder="0" min="0">
+                                </div>
                             </div>
                         </div>
                     </div>
 
                     <!-- CONCEJALES RURALES -->
-                    <div class="dignidad-section" style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.3); border-radius:14px; padding:16px; margin-bottom:18px;">
-                        <h4 style="color:#d97706; margin:0 0 14px; font-size:1rem; display:flex; align-items:center; gap:8px;">🌾 CONCEJALES RURALES</h4>
-                        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:#d97706;">Lista 1</label>
-                                <input type="number" id="cr-l1" required placeholder="0" min="0">
+                    <div class="dignidad-section">
+                        <h4>Concejales Rurales</h4>
+                        <div class="dignidad-body">
+                            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 1</label>
+                                    <input type="number" id="cr-l1" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 4</label>
+                                    <input type="number" id="cr-l4" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 7</label>
+                                    <input type="number" id="cr-l7" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 17-18</label>
+                                    <input type="number" id="cr-l1718" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 63</label>
+                                    <input type="number" id="cr-l63" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 105</label>
+                                    <input type="number" id="cr-l105" required placeholder="0" min="0">
+                                </div>
                             </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:#d97706;">Lista 4</label>
-                                <input type="number" id="cr-l4" required placeholder="0" min="0">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:#d97706;">Lista 7</label>
-                                <input type="number" id="cr-l7" required placeholder="0" min="0">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:#d97706;">Lista 17-18</label>
-                                <input type="number" id="cr-l1718" required placeholder="0" min="0">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:#d97706;">Lista 63</label>
-                                <input type="number" id="cr-l63" required placeholder="0" min="0">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:#d97706;">Lista 105</label>
-                                <input type="number" id="cr-l105" required placeholder="0" min="0">
-                            </div>
-                        </div>
-                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:var(--text-muted);">⚪ Blancos Rur.</label>
-                                <input type="number" id="cr-blancos" required placeholder="0" min="0">
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label style="font-size:0.8rem; color:var(--text-muted);">❌ Nulos Rur.</label>
-                                <input type="number" id="cr-nulos" required placeholder="0" min="0">
+                            <div class="dignidad-subrow" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Blancos</label>
+                                    <input type="number" id="cr-blancos" required placeholder="0" min="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Nulos</label>
+                                    <input type="number" id="cr-nulos" required placeholder="0" min="0">
+                                </div>
                             </div>
                         </div>
                     </div>
 
                     <!-- TOTALES GENERALES -->
                     <div class="form-group">
-                        <label for="total-sufragantes">👥 Total de Sufragantes (Padrón de la Mesa)</label>
+                        <label for="total-sufragantes">Total de Sufragantes (Padrón de la Mesa)</label>
                         <input type="number" id="total-sufragantes" required placeholder="Ej. 350" min="1">
-                        <small style="color:var(--text-muted); display:block; margin-top:4px;">Total de personas habilitadas en esta mesa.</small>
+                        <small style="color:var(--text-muted); display:block; margin-top:4px; font-size:0.76rem;">Total de electores habilitados en esta junta receptora.</small>
                     </div>
 
                     <div class="form-group">
                         <label for="observaciones">Observaciones (Opcional)</label>
-                        <textarea id="observaciones" rows="2" placeholder="Ej. Faltaron papeletas, llegó tarde..."></textarea>
+                        <textarea id="observaciones" rows="2" placeholder="Registre novedades relevantes del escrutinio..."></textarea>
                     </div>
 
                     <div class="form-group">
-                        <label for="evidencia-archivo">📸 Evidencia del Acta (PDF o Foto)</label>
+                        <label for="evidencia-archivo">Evidencia del Acta (PDF o Fotografía)</label>
                         <div class="file-upload-wrapper">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                <polyline points="17 8 12 3 7 8"></polyline>
-                                <line x1="12" y1="3" x2="12" y2="15"></line>
-                            </svg>
-                            <span id="file-name">Toca aquí para seleccionar un archivo</span>
+                            <div class="file-upload-ui">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                                <span id="file-name">Seleccione o adjunte un archivo</span>
+                            </div>
                             <input type="file" id="evidencia-archivo" accept="image/*,.pdf" required>
                         </div>
                     </div>
 
-                    <button type="submit" class="btn btn-primary btn-block" style="font-size: 1.1rem; padding: 16px;">
-                        🚀 Enviar Resultados (Con GPS)
+                    <button type="submit" class="btn btn-primary btn-block" style="font-size: 0.95rem; padding: 13px; text-transform: uppercase; letter-spacing: 0.6px;">
+                        Enviar Resultados
                     </button>
                 </form>
             </div>
@@ -615,25 +628,31 @@
         <!-- Vista del Equipo Base -->
         <section id="view-base" class="view">
             <header class="app-header">
-                <div style="width: 24px;"></div> <!-- Espaciador -->
-                <h2>Panel Central</h2>
-                <div style="display:flex; align-items:center; gap:12px;">
-                    <span class="header-username"
-                        style="font-weight:bold; color:var(--primary); font-size:0.9rem;"></span>
-                    <button class="btn-icon" onclick="app.logout()" title="Cerrar Sesión" style="color: var(--danger);">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                <div class="admin-header-brand">
+                    <img src="https://res.cloudinary.com/jellvthl/image/upload/v1794291401/9499f6c9-1f56-4e02-93b3-c217c443c969.png"
+                        alt="Logo" class="admin-logo">
+                    <div>
+                        <h2>Panel Central</h2>
+                        <p class="header-subtitle">Monitoreo de Escrutinio</p>
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <span class="header-username"></span>
+                    <button class="btn-icon" onclick="app.logout()" title="Cerrar Sesión">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2">
                             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                             <polyline points="16 17 21 12 16 7"></polyline>
                             <line x1="21" y1="12" x2="9" y2="12"></line>
                         </svg>
                     </button>
+                </div>
             </header>
 
             <!-- Panel de Alertas SOS Activas -->
             <div id="panel-alertas-base" class="glass-panel"
-                style="border-color: var(--danger); background: rgba(239, 68, 68, 0.1); display: none; margin-bottom: 20px;">
-                <h3 style="color: var(--danger); margin-bottom: 10px;">🚨 ALERTAS SOS ACTIVAS</h3>
+                style="border-color: var(--danger); background: rgba(185, 28, 28, 0.06); display: none; margin-bottom: 20px;">
+                <h3 class="section-title" style="color: var(--danger); margin-bottom: 10px !important;">Alertas SOS Activas</h3>
                 <div id="lista-alertas-base" style="display:flex; flex-direction:column; gap:10px;">
                     <!-- JS inyecta las alertas aquí -->
                 </div>
@@ -647,11 +666,11 @@
             <!-- MARCADOR COMPLETO POR DIGNIDAD -->
             <!-- Tabs de Dignidad -->
             <div class="glass-panel" style="padding:0; overflow:hidden; margin-bottom:20px;">
-                <div style="display:flex; border-bottom:2px solid var(--surface-border); overflow-x:auto;">
-                    <button class="dignidad-tab active" id="tab-alcalde" onclick="window._switchTab('alcalde')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:700; color:var(--primary); font-size:0.85rem; cursor:pointer; white-space:nowrap; border-bottom:3px solid var(--primary); margin-bottom:-2px;">🏛️ Alcalde</button>
-                    <button class="dignidad-tab" id="tab-prefecto" onclick="window._switchTab('prefecto')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">👑 Prefecto</button>
-                    <button class="dignidad-tab" id="tab-cu" onclick="window._switchTab('cu')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">🏙️ Conc. Urb.</button>
-                    <button class="dignidad-tab" id="tab-cr" onclick="window._switchTab('cr')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">🌾 Conc. Rur.</button>
+                <div style="display:flex; border-bottom:1px solid var(--surface-border); overflow-x:auto;">
+                    <button class="dignidad-tab active" id="tab-alcalde" onclick="window._switchTab('alcalde')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:700; color:var(--primary); font-size:0.85rem; cursor:pointer; white-space:nowrap; border-bottom:3px solid var(--primary); margin-bottom:-1px;">Alcalde</button>
+                    <button class="dignidad-tab" id="tab-prefecto" onclick="window._switchTab('prefecto')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">Prefecto</button>
+                    <button class="dignidad-tab" id="tab-cu" onclick="window._switchTab('cu')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">Conc. Urbanos</button>
+                    <button class="dignidad-tab" id="tab-cr" onclick="window._switchTab('cr')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">Conc. Rurales</button>
                 </div>
 
                 <!-- ALCALDE -->
@@ -695,46 +714,48 @@
 
             <!-- Mapa Interactivo (Equipo Base) -->
             <div class="glass-panel mt-4">
-                <h3 class="section-title">🗺️ Mapa Táctico</h3>
-                <div id="map-base" style="height: 350px; border-radius: 12px; z-index: 1;"></div>
+                <h3 class="section-title">Mapa de Escrutinio</h3>
+                <div id="map-base" style="height: 350px; border-radius: 8px; z-index: 1;"></div>
                 <!-- Leyenda del mapa -->
                 <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:10px; font-size:0.8rem; color:var(--text-muted); align-items:center;">
                     <span style="display:flex; align-items:center; gap:5px;">
-                        <span style="background:#3b82f6; border:2px solid #1d4ed8; border-radius:50%; width:14px; height:14px; flex-shrink:0; display:inline-block;"></span>
+                        <span style="background:#3b82f6; border:2px solid #1d4ed8; border-radius:50%; width:12px; height:12px; flex-shrink:0; display:inline-block;"></span>
                         Persona instalada (Asistencia)
                     </span>
                     <span style="display:flex; align-items:center; gap:5px;">
-                        <span style="background:#22c55e; border:2px solid #16a34a; border-radius:50%; width:14px; height:14px; flex-shrink:0; display:inline-block;"></span>
+                        <span style="background:#16a34a; border:2px solid #15803d; border-radius:50%; width:12px; height:12px; flex-shrink:0; display:inline-block;"></span>
                         Mesa con votos reportados
                     </span>
-                    <span style="display:flex; align-items:center; gap:5px;">🚨 SOS Alerta</span>
-                    <span style="color:var(--text-muted); font-style:italic;">Toca un marcador para ver detalles del usuario</span>
+                    <span style="display:flex; align-items:center; gap:5px;">
+                        <span style="background:#b91c1c; border:2px solid #7f1d1d; border-radius:50%; width:12px; height:12px; flex-shrink:0; display:inline-block;"></span>
+                        Alerta SOS
+                    </span>
+                    <span style="color:var(--text-muted); font-style:italic;">Seleccione un marcador para ver detalles</span>
                 </div>
             </div>
 
             <div class="glass-panel mt-4">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
                     <h3 class="section-title" style="margin:0;">Últimos Registros</h3>
-                    <button class="btn-refresh" onclick="window._exportarExcelAvanzado()" title="Exportar a Excel">📊
-                        Exportar Excel</button>
+                    <button class="btn-refresh" onclick="window._exportarExcelAvanzado()" title="Exportar a Excel">Exportar Excel</button>
                 </div>
 
                 <input type="text" id="base-search-votos" class="search-input"
-                    placeholder="🔍 Buscar por mesa o establecimiento...">
+                    placeholder="Buscar por mesa o establecimiento...">
 
                 <div class="table-responsive">
                     <table class="data-table" id="base-results-table">
                         <thead>
                             <tr id="base-table-head">
                                 <th>Mesa / Establ.</th>
-                                <th style="color:#3b82f6;">Fabián (L17-18)</th>
+                                <th style="color:var(--primary);">Fabián (L17-18)</th>
                                 <th>L1 Lucero</th>
                                 <th>L4 Ponce</th>
                                 <th>L7 Jácome</th>
                                 <th>L63 Castillo</th>
                                 <th>L105 Proaño</th>
-                                <th>⚪ Blancos</th>
-                                <th>❌ Nulos</th>
+                                <th>Blancos</th>
+                                <th>Nulos</th>
                                 <th>Hora</th>
                                 <th>GPS</th>
                                 <th>Acta</th>
@@ -764,12 +785,11 @@
             <div
                 style="display:flex; justify-content:space-between; align-items:center; padding:8px 16px; background:linear-gradient(90deg,#0f172a,#1e3a5f); border-bottom:2px solid #1d4ed8; flex-shrink:0;">
                 <div style="display:flex; align-items:center; gap:12px;">
-                    <span style="font-size:1.5rem;">📺</span>
                     <div>
                         <div
-                            style="font-size:1.2rem; font-weight:900; color:#60a5fa; letter-spacing:2px; text-transform:uppercase; line-height:1;">
-                            WAR ROOM – CNE</div>
-                        <div id="tv-clock" style="font-size:0.7rem; color:#475569; letter-spacing:1px; margin-top:2px;">
+                            style="font-size:1.15rem; font-weight:800; color:#e4e4e7; letter-spacing:2px; text-transform:uppercase; line-height:1;">
+                            CENTRO DE MONITOREO — CNE</div>
+                        <div id="tv-clock" style="font-size:0.7rem; color:#71717a; letter-spacing:1px; margin-top:3px;">
                         </div>
                     </div>
                 </div>
@@ -843,40 +863,40 @@
                     <div
                         style="background:#0f172a; border:1px solid #1e3a5f; border-radius:10px; padding:12px; flex:1; display:flex; flex-direction:column; min-height:0;">
                         <div
-                            style="font-size:0.6rem; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; font-weight:700;">
-                            📊 DISTRIBUCIÓN</div>
+                            style="font-size:0.65rem; color:#94a3b8; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; font-weight:700;">
+                            DISTRIBUCIÓN</div>
                         <div style="flex:1; position:relative; min-height:0;"><canvas
                                 id="chart-tv-distribucion"></canvas></div>
                     </div>
                     <div id="tv-alertas-feed"
-                        style="background:#0f172a; border:1px solid #7f1d1d; border-radius:10px; padding:10px; flex-shrink:0; max-height:160px; overflow-y:auto;">
+                        style="background:#0f172a; border:1px solid #7f1d1d; border-radius:6px; padding:10px; flex-shrink:0; max-height:160px; overflow-y:auto;">
                         <div
-                            style="font-size:0.6rem; color:#f87171; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; font-weight:700;">
-                            🚨 ALERTAS SOS</div>
-                        <div style="text-align:center; color:#334155; font-size:0.75rem; padding:8px;">Sin alertas
-                            activas ✓</div>
+                            style="font-size:0.65rem; color:#f87171; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; font-weight:700;">
+                            ALERTAS SOS</div>
+                        <div style="text-align:center; color:#64748b; font-size:0.75rem; padding:8px;">Sin alertas
+                            activas</div>
                     </div>
                 </div>
 
                 <!-- COL CENTRAL: Feed de actas recientes -->
                 <div
-                    style="background:#0f172a; border:1px solid #1e3a5f; border-radius:10px; padding:12px; display:flex; flex-direction:column; overflow:hidden; min-height:0;">
+                    style="background:#0f172a; border:1px solid #1e3a5f; border-radius:6px; padding:12px; display:flex; flex-direction:column; overflow:hidden; min-height:0;">
                     <div
-                        style="font-size:0.6rem; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; font-weight:700; flex-shrink:0;">
-                        📋 ÚCTIMAS ACTAS RECIBIDAS</div>
+                        style="font-size:0.65rem; color:#94a3b8; text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; font-weight:700; flex-shrink:0;">
+                        ÚLTIMAS ACTAS RECIBIDAS</div>
                     <div id="tv-activity-feed"
                         style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; scrollbar-width:thin; scrollbar-color:#1f2937 transparent;">
-                        <div style="text-align:center; color:#334155; padding:20px; font-size:0.85rem;">Esperando
+                        <div style="text-align:center; color:#64748b; padding:20px; font-size:0.85rem;">Esperando
                             actas...</div>
                     </div>
                 </div>
 
                 <!-- COL DERECHA: Top mesas -->
                 <div
-                    style="background:#0f172a; border:1px solid #1e3a5f; border-radius:10px; padding:12px; display:flex; flex-direction:column; overflow:hidden; min-height:0;">
+                    style="background:#0f172a; border:1px solid #1e3a5f; border-radius:6px; padding:12px; display:flex; flex-direction:column; overflow:hidden; min-height:0;">
                     <div
-                        style="font-size:0.6rem; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; font-weight:700; flex-shrink:0;">
-                        🏆 TOP MESAS POR VOTOS</div>
+                        style="font-size:0.65rem; color:#94a3b8; text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; font-weight:700; flex-shrink:0;">
+                        TOP MESAS POR VOTOS</div>
                     <div id="tv-top-mesas"
                         style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:5px; scrollbar-width:thin; scrollbar-color:#1f2937 transparent;">
                         <div style="text-align:center; color:#334155; padding:20px; font-size:0.8rem;">Sin datos aún...
@@ -910,13 +930,13 @@
 
     <!-- Modal Términos y Condiciones -->
     <div id="modal-terminos" style="display:none; position:fixed; inset:0; z-index:99998; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px); padding:20px; overflow-y:auto;">
-        <div style="max-width:680px; margin:30px auto; background:var(--surface); border-radius:20px; border:1px solid var(--surface-border); box-shadow:0 25px 60px rgba(0,0,0,0.4); overflow:hidden;">
-            <div style="background:linear-gradient(135deg,#1e3a5f,#2563eb); padding:24px 28px; display:flex; justify-content:space-between; align-items:center;">
+        <div style="max-width:680px; margin:30px auto; background:var(--surface); border-radius:12px; border:1px solid var(--surface-border); box-shadow:0 20px 50px rgba(0,0,0,0.35); overflow:hidden;">
+            <div style="background:#0f172a; padding:22px 26px; display:flex; justify-content:space-between; align-items:center;">
                 <div>
-                    <h2 style="margin:0; color:#fff; font-size:1.2rem;">📋 Términos y Condiciones de Uso</h2>
+                    <h2 style="margin:0; color:#fff; font-size:1.15rem;">Términos y Condiciones de Uso</h2>
                     <p style="margin:4px 0 0; color:rgba(255,255,255,0.7); font-size:0.8rem;">Sistema de Monitoreo Electoral — Campaña Fabián Robles</p>
                 </div>
-                <button onclick="document.getElementById('modal-terminos').style.display='none'" style="background:rgba(255,255,255,0.15); border:none; color:#fff; border-radius:50%; width:36px; height:36px; font-size:1.2rem; cursor:pointer; display:flex; align-items:center; justify-content:center;">✕</button>
+                <button onclick="document.getElementById('modal-terminos').style.display='none'" style="background:rgba(255,255,255,0.12); border:none; color:#fff; border-radius:6px; width:34px; height:34px; font-size:1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center;">✕</button>
             </div>
             <div style="padding:28px; color:var(--text); font-size:0.88rem; line-height:1.7; max-height:60vh; overflow-y:auto;">
                 <p><strong>Última actualización:</strong> Septiembre 2026</p>
@@ -951,22 +971,22 @@
                 <h3 style="color:var(--primary); margin-top:20px;">8. Jurisdicción</h3>
                 <p>Estos Términos se rigen por las leyes de la República del Ecuador. Cualquier disputa será resuelta ante los tribunales competentes de la ciudad de Quito, Ecuador.</p>
             </div>
-            <div style="padding:20px 28px; border-top:1px solid var(--surface-border); display:flex; justify-content:flex-end; gap:10px;">
-                <button onclick="document.getElementById('modal-terminos').style.display='none'; document.getElementById('chk-terminos').checked=true; window._checkLegalBoxes();" style="background:var(--primary); color:#fff; border:none; padding:10px 24px; border-radius:10px; font-weight:700; cursor:pointer; font-size:0.9rem;">✅ Acepto los Términos</button>
-                <button onclick="document.getElementById('modal-terminos').style.display='none'" style="background:var(--surface-border); color:var(--text); border:none; padding:10px 20px; border-radius:10px; font-weight:600; cursor:pointer; font-size:0.9rem;">Cerrar</button>
+            <div style="padding:18px 26px; border-top:1px solid var(--surface-border); display:flex; justify-content:flex-end; gap:10px;">
+                <button onclick="document.getElementById('modal-terminos').style.display='none'; document.getElementById('chk-terminos').checked=true; window._checkLegalBoxes();" style="background:var(--primary); color:#fff; border:none; padding:10px 22px; border-radius:8px; font-weight:600; cursor:pointer; font-size:0.9rem;">Acepto los Términos</button>
+                <button onclick="document.getElementById('modal-terminos').style.display='none'" style="background:var(--secondary); color:var(--text); border:1px solid var(--surface-border); padding:10px 18px; border-radius:8px; font-weight:600; cursor:pointer; font-size:0.9rem;">Cerrar</button>
             </div>
         </div>
     </div>
 
     <!-- Modal Política de Privacidad y Cookies -->
     <div id="modal-privacidad" style="display:none; position:fixed; inset:0; z-index:99998; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px); padding:20px; overflow-y:auto;">
-        <div style="max-width:680px; margin:30px auto; background:var(--surface); border-radius:20px; border:1px solid var(--surface-border); box-shadow:0 25px 60px rgba(0,0,0,0.4); overflow:hidden;">
-            <div style="background:linear-gradient(135deg,#064e3b,#059669); padding:24px 28px; display:flex; justify-content:space-between; align-items:center;">
+        <div style="max-width:680px; margin:30px auto; background:var(--surface); border-radius:12px; border:1px solid var(--surface-border); box-shadow:0 20px 50px rgba(0,0,0,0.35); overflow:hidden;">
+            <div style="background:#0f172a; padding:22px 26px; display:flex; justify-content:space-between; align-items:center;">
                 <div>
-                    <h2 style="margin:0; color:#fff; font-size:1.2rem;">🔒 Política de Privacidad y Cookies</h2>
+                    <h2 style="margin:0; color:#fff; font-size:1.15rem;">Política de Privacidad y Cookies</h2>
                     <p style="margin:4px 0 0; color:rgba(255,255,255,0.7); font-size:0.8rem;">Sistema de Monitoreo Electoral — Campaña Fabián Robles</p>
                 </div>
-                <button onclick="document.getElementById('modal-privacidad').style.display='none'" style="background:rgba(255,255,255,0.15); border:none; color:#fff; border-radius:50%; width:36px; height:36px; font-size:1.2rem; cursor:pointer; display:flex; align-items:center; justify-content:center;">✕</button>
+                <button onclick="document.getElementById('modal-privacidad').style.display='none'" style="background:rgba(255,255,255,0.12); border:none; color:#fff; border-radius:6px; width:34px; height:34px; font-size:1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center;">✕</button>
             </div>
             <div style="padding:28px; color:var(--text); font-size:0.88rem; line-height:1.7; max-height:60vh; overflow-y:auto;">
                 <p><strong>Última actualización:</strong> Septiembre 2026</p>
@@ -1021,27 +1041,31 @@
                 <h3 style="color:#059669; margin-top:20px;">8. Seguridad</h3>
                 <p>Implementamos medidas técnicas y organizativas para proteger sus datos: cifrado de contraseñas, conexiones HTTPS, control de acceso por roles y auditoría de actividad. Los datos se almacenan en servidores de <strong>Supabase</strong> con infraestructura en la nube con altos estándares de seguridad.</p>
             </div>
-            <div style="padding:20px 28px; border-top:1px solid var(--surface-border); display:flex; justify-content:flex-end; gap:10px;">
-                <button onclick="document.getElementById('modal-privacidad').style.display='none'; document.getElementById('chk-privacidad').checked=true; window._checkLegalBoxes();" style="background:#059669; color:#fff; border:none; padding:10px 24px; border-radius:10px; font-weight:700; cursor:pointer; font-size:0.9rem;">✅ Acepto la Política</button>
-                <button onclick="document.getElementById('modal-privacidad').style.display='none'" style="background:var(--surface-border); color:var(--text); border:none; padding:10px 20px; border-radius:10px; font-weight:600; cursor:pointer; font-size:0.9rem;">Cerrar</button>
+            <div style="padding:18px 26px; border-top:1px solid var(--surface-border); display:flex; justify-content:flex-end; gap:10px;">
+                <button onclick="document.getElementById('modal-privacidad').style.display='none'; document.getElementById('chk-privacidad').checked=true; window._checkLegalBoxes();" style="background:var(--primary); color:#fff; border:none; padding:10px 22px; border-radius:8px; font-weight:600; cursor:pointer; font-size:0.9rem;">Acepto la Política</button>
+                <button onclick="document.getElementById('modal-privacidad').style.display='none'" style="background:var(--secondary); color:var(--text); border:1px solid var(--surface-border); padding:10px 18px; border-radius:8px; font-weight:600; cursor:pointer; font-size:0.9rem;">Cerrar</button>
             </div>
         </div>
     </div>
 
     <!-- Alerta SOS Global (Oculta por defecto) -->
     <div id="sos-alert-banner"
-        style="display:none; position:fixed; top:0; left:0; right:0; z-index:9999; background:red; color:white; padding:20px; text-align:center; font-weight:bold; font-size:1.5rem; border-bottom:4px solid darkred;">
-        🚨 ¡ALERTA SOS EN RECINTO! 🚨 <br>
-        <span id="sos-alert-text" style="font-size:1.2rem; display:block; margin-top:10px;"></span>
+        style="display:none; position:fixed; top:0; left:0; right:0; z-index:9999; background:#b91c1c; color:white; padding:18px; text-align:center; font-weight:700; font-size:1.2rem; border-bottom:3px solid #7f1d1d;">
+        ALERTA SOS EN RECINTO <br>
+        <span id="sos-alert-text" style="font-size:1rem; font-weight:500; display:block; margin-top:8px;"></span>
         <button onclick="document.getElementById('sos-alert-banner').style.display='none'"
-            style="margin-top:15px; padding:10px 20px; background:white; color:red; border:none; font-weight:bold; border-radius:8px; cursor:pointer;">Entendido</button>
+            style="margin-top:12px; padding:8px 20px; background:white; color:#b91c1c; border:none; font-weight:700; border-radius:6px; cursor:pointer;">Entendido</button>
     </div>
 
     <!-- Notification Toast -->
     <div id="toast" class="toast">Notificación</div>
 
     <!-- Global Dark Mode Toggle -->
-    <button id="btn-dark-mode" class="dark-mode-toggle" title="Alternar Modo Oscuro">🌙</button>
+    <button id="btn-dark-mode" class="dark-mode-toggle" title="Alternar tema claro / oscuro" aria-label="Alternar modo oscuro">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+    </button>
 
     <!-- Chat Flotante (CHAT RENOVACION) -->
     <div class="chat-fab" id="chat-fab" onclick="window._toggleChat()">
@@ -1052,8 +1076,8 @@
 
     <div class="chat-panel" id="chat-panel">
         <div class="chat-header">
-            <span>💬 CHAT RENOVACION</span>
-            <button class="close-btn" onclick="window._toggleChat()">✖</button>
+            <span>CHAT INTERNO — RENOVACIÓN</span>
+            <button class="close-btn" onclick="window._toggleChat()">✕</button>
         </div>
         <div class="chat-messages" id="chat-messages">
             <!-- Mensajes aquí -->
@@ -1079,7 +1103,7 @@
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <!-- Supabase SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js.js?v=5"></script>
+    <script src="js.js?v=8"></script>
 
     <script>
         if ('serviceWorker' in navigator) {
