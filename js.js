@@ -105,6 +105,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var _lastTVAlertasSig = null;
     var _knownVoteIds = null;
     var _knownAlertIds = null;
+    var _knownAsistIds = null;
     var _knownChatIds = {};
 
     function computeVotosSig(list) {
@@ -124,7 +125,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function computeAsistSig(list) {
         if (!list || list.length === 0) return 'empty';
         return list.length + '#' + list.map(function (a) {
-            return a.id + ':' + a.establecimiento + ':' + a.created_at;
+            return a.id + ':' + a.establecimiento + ':' + a.latitud + ':' + a.longitud + ':' + a.created_at;
         }).join('|');
     }
 
@@ -194,6 +195,27 @@ document.addEventListener('DOMContentLoaded', function () {
             if (alertText) alertText.textContent = 'Recinto: ' + (a.establecimiento || 'Sin especificar') + (a.mensaje ? ' — ' + a.mensaje : '');
             if (alertBanner) alertBanner.style.display = 'block';
             sendPushNotification('ALERTA SOS', { body: (a.establecimiento || '') + ': ' + (a.mensaje || ''), icon: 'https://cdn-icons-png.flaticon.com/512/564/564276.png' });
+        }
+    }
+
+    function checkNewAsistenciasAndNotify(asistencias) {
+        if (!asistencias) return;
+        if (_knownAsistIds === null) {
+            _knownAsistIds = {};
+            asistencias.forEach(function (a) { if (a.id != null) _knownAsistIds[String(a.id)] = true; });
+            return;
+        }
+        var fresh = [];
+        asistencias.forEach(function (a) {
+            if (a.id != null && !_knownAsistIds[String(a.id)]) {
+                _knownAsistIds[String(a.id)] = true;
+                fresh.push(a);
+            }
+        });
+        if (fresh.length > 0) {
+            var latest = fresh[0];
+            var uname = (latest.usuarios && latest.usuarios.username) ? latest.usuarios.username : 'Delegado';
+            showToast('Asistencia confirmada: ' + uname + ' — ' + (latest.establecimiento || 'Recinto'), 'success');
         }
     }
 
@@ -514,13 +536,37 @@ document.addEventListener('DOMContentLoaded', function () {
         if (e.target === modalP) modalP.style.display = 'none';
     });
 
+    function showLoginError(msg) {
+        var box = document.getElementById('login-error-msg');
+        if (box) {
+            box.textContent = msg;
+            box.style.display = 'block';
+        }
+        showToast(msg, 'error');
+    }
+
+    function clearLoginError() {
+        var box = document.getElementById('login-error-msg');
+        if (box) {
+            box.textContent = '';
+            box.style.display = 'none';
+        }
+    }
+
+    ['login-email', 'login-password'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('input', clearLoginError);
+    });
+
     async function login() {
         var username = document.getElementById('login-email').value.trim();
         var password = document.getElementById('login-password').value;
         var btn = document.getElementById('btn-login');
 
+        clearLoginError();
+
         if (!username || !password) {
-            showToast('Completa todos los campos', 'error');
+            showLoginError('Complete usuario y contraseña');
             return;
         }
 
@@ -537,17 +583,19 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (result.error) {
                 if (result.error.code === 'PGRST116') {
-                    throw new Error('Usuario o contraseña incorrectos');
+                    showLoginError('Contraseña incorrecta');
+                    return;
                 }
-                throw new Error('Error Supabase: ' + result.error.message);
+                throw new Error('No se pudo conectar con el servidor');
             }
             if (!result.data) {
-                throw new Error('Usuario o contraseña incorrectos');
+                showLoginError('Contraseña incorrecta');
+                return;
             }
 
             currentUser = result.data;
             localStorage.setItem('appUser', JSON.stringify(result.data));
-            showToast('¡Bienvenido, ' + result.data.username + '!');
+            showToast('Bienvenido, ' + result.data.username);
             document.getElementById('form-login').reset();
             restoreLegalBoxes();
             requestNotificationPermission(); // Pedir permisos al loguear
@@ -555,7 +603,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         } catch (err) {
             console.error('Login error:', err);
-            alert('No se pudo ingresar.\n\nDetalle: ' + err.message + '\n\n¿Ya ejecutaste el SQL en Supabase?');
+            showLoginError('Error de conexión. Intente nuevamente.');
         } finally {
             btn.textContent = 'Ingresar';
             updateLoginButtonState();
@@ -622,11 +670,29 @@ document.addEventListener('DOMContentLoaded', function () {
     // ================================================
     function getLocation() {
         return new Promise(function (resolve) {
-            if (!navigator.geolocation) return resolve({ lat: null, lon: null });
+            if (!navigator.geolocation) return resolve({ lat: null, lon: null, error: 'unsupported' });
+            // Primer intento con alta precisión (GPS)
             navigator.geolocation.getCurrentPosition(
-                function (pos) { resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }); },
-                function () { resolve({ lat: null, lon: null }); },
-                { timeout: 5000 }
+                function (pos) {
+                    resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude, error: null });
+                },
+                function (err1) {
+                    // Si el usuario denegó el permiso, no reintentar
+                    if (err1 && err1.code === 1) {
+                        return resolve({ lat: null, lon: null, error: 1 });
+                    }
+                    // Respaldo con ubicación aproximada de red/Wi-Fi (útil en interiores o PC)
+                    navigator.geolocation.getCurrentPosition(
+                        function (pos2) {
+                            resolve({ lat: pos2.coords.latitude, lon: pos2.coords.longitude, error: null });
+                        },
+                        function (err2) {
+                            resolve({ lat: null, lon: null, error: err2 ? err2.code : (err1 ? err1.code : 'unknown') });
+                        },
+                        { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+                    );
+                },
+                { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
             );
         });
     }
@@ -716,15 +782,31 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ================================================
     window._reportarAsistencia = async function () {
-        var est = document.getElementById('asistencia-establecimiento').value.trim();
-        if (!est) { showToast('Ingresa el nombre del establecimiento', 'error'); return; }
+        var estInput = document.getElementById('asistencia-establecimiento');
+        var estMesa = document.getElementById('establecimiento-mesa');
+        var est = (estInput && estInput.value.trim()) || (estMesa && estMesa.value.trim()) || '';
+        if (!est) { showToast('Ingrese el nombre del recinto electoral', 'error'); return; }
         if (!currentUser) { showToast('Sesión expirada', 'error'); return; }
 
         var btn = document.getElementById('btn-asistencia');
+        var statusEl = document.getElementById('asistencia-status');
         btn.disabled = true;
-        btn.textContent = 'Enviando...';
+        btn.textContent = 'Obteniendo ubicación GPS...';
 
         var loc = await getLocation();
+
+        if (loc.lat === null || loc.lon === null) {
+            btn.disabled = false;
+            btn.textContent = 'Confirmar Asistencia';
+            if (loc.error === 1) {
+                showToast('Permita el acceso a la ubicación (GPS) en su navegador para marcarse en el mapa.', 'error');
+            } else {
+                showToast('No se pudo obtener la ubicación GPS. Active la ubicación e intente nuevamente.', 'error');
+            }
+            return;
+        }
+
+        btn.textContent = 'Registrando asistencia...';
 
         try {
             var payload = {
@@ -735,14 +817,33 @@ document.addEventListener('DOMContentLoaded', function () {
             };
             var ins = await supabase.from('asistencias').insert([payload]);
             if (ins.error) throw ins.error;
+
+            // Verificar que la tabla asistencias permita lectura (RLS SELECT) para el mapa
+            var verifyRead = await supabase.from('asistencias').select('id').eq('user_id', currentUser.id).limit(1);
+            if (!verifyRead.error && (!verifyRead.data || verifyRead.data.length === 0)) {
+                console.warn('La asistencia se guardó pero Supabase bloqueó SELECT en la tabla asistencias (revisar política RLS).');
+                showToast('Asistencia guardada, pero falta permiso de lectura (RLS SELECT) en la tabla asistencias de Supabase.', 'error');
+            } else {
+                showToast('Asistencia confirmada y marcada en el mapa', 'success');
+            }
+
+            // Precargar el recinto en Paso 2 si está vacío
+            if (estMesa && !estMesa.value.trim()) estMesa.value = est;
+
             notifyLiveUpdate('asistencias');
-            showToast('Instalación reportada con éxito — Ubicación actualizada', 'success');
-            document.getElementById('asistencia-establecimiento').value = '';
-            btn.textContent = 'Asistencia Confirmada';
-            // Actualizar el mapa en tiempo real inmediatamente
+
+            if (statusEl) {
+                var hora = new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
+                statusEl.textContent = 'Ubicación registrada en ' + est + ' (' + hora + ')';
+                statusEl.style.display = 'block';
+            }
+
+            btn.disabled = false;
+            btn.textContent = 'Actualizar Ubicación';
             refreshAttendanceMap();
         } catch (e) {
-            showToast('Error: ' + e.message, 'error');
+            console.error('Error registrando asistencia:', e);
+            showToast('Error al registrar asistencia: ' + e.message, 'error');
             btn.disabled = false;
             btn.textContent = 'Confirmar Asistencia';
         }
@@ -1027,6 +1128,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var alertasChanged = alSig !== _lastAlertasSig;
 
             checkNewVotesAndNotify(newVotos);
+            checkNewAsistenciasAndNotify(newAsist);
             checkNewAlertsAndNotify(newAlertas);
 
             if (silent && !votosChanged && !asistChanged && !alertasChanged) {
@@ -1859,6 +1961,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var alertasChanged = alSig !== _lastAlertasSig;
 
             if (!votosRes.error) checkNewVotesAndNotify(newVotos);
+            checkNewAsistenciasAndNotify(newAsist);
             checkNewAlertsAndNotify(newAlertas);
 
             if (silent && !votosChanged && !usersChanged && !asistChanged && !alertasChanged) {
@@ -1929,7 +2032,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 renderAlertasUI(newAlertas);
             }
 
-            if (!votosRes.error && (votosChanged || asistChanged || alertasChanged || !silent)) {
+            if (votosChanged || asistChanged || alertasChanged || !silent) {
                 renderMap('map-admin', newVotos, window._activeAlerts || [], window._latestAsistencias || [], !!silent);
             }
 
@@ -2224,7 +2327,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (res.error) throw res.error;
 
             _lastVotosSig = null; _lastAsistSig = null; _lastAlertasSig = null;
-            _knownVoteIds = {}; _knownAlertIds = {}; _knownChatIds = {};
+            _knownVoteIds = {}; _knownAlertIds = {}; _knownAsistIds = {}; _knownChatIds = {};
             notifyLiveUpdate('all');
             showToast('Datos limpiados correctamente', 'success');
 
@@ -2593,14 +2696,18 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!document.getElementById(mapId)) return;
         if (typeof L === 'undefined') return;
 
-        if (records && records.length > 0) window._lastVotosData = records;
+        records = records || [];
+        window._lastVotosData = records;
 
         if (!maps[mapId]) {
-            maps[mapId] = L.map(mapId).setView([0.8122, -77.7198], 12);
+            maps[mapId] = L.map(mapId).setView([0.5969, -77.8360], 14);
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '© OpenStreetMap'
             }).addTo(maps[mapId]);
             mapMarkers[mapId] = L.layerGroup().addTo(maps[mapId]);
+            setTimeout(function () {
+                if (maps[mapId]) maps[mapId].invalidateSize();
+            }, 250);
         }
 
         var layer = mapMarkers[mapId];
@@ -2619,7 +2726,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return [lat + r * Math.sin(angle), lon + r * Math.cos(angle)];
         }
 
-        // ── ASISTENCIAS — marcadores AZULES ──
+        // ── ASISTENCIAS — marcadores AZULES (inicio del día) ──
         if (asistencias && asistencias.length > 0) {
             var seenUsers = {};
             var uniqueAsist = asistencias.filter(function (a) {
@@ -2631,10 +2738,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
             var groupedAsist = {};
             uniqueAsist.forEach(function (a) {
-                if (!a.latitud || !a.longitud) return;
-                var key = a.latitud.toFixed(5) + ',' + a.longitud.toFixed(5);
+                var lat = parseFloat(a.latitud);
+                var lon = parseFloat(a.longitud);
+                if (isNaN(lat) || isNaN(lon)) return;
+                var key = lat.toFixed(5) + ',' + lon.toFixed(5);
                 if (!groupedAsist[key]) {
-                    groupedAsist[key] = { lat: a.latitud, lon: a.longitud, establecimiento: a.establecimiento || 'Sin nombre', usuarios: [] };
+                    groupedAsist[key] = { lat: lat, lon: lon, establecimiento: a.establecimiento || 'Sin nombre', usuarios: [] };
                 }
                 var uname = (a.usuarios && a.usuarios.username) ? a.usuarios.username : 'Desconocido';
                 var hora = new Date(a.created_at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
@@ -2646,17 +2755,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 var count = g.usuarios.length;
                 var asistIcon = L.divIcon({
                     className: '',
-                    html: '<div style="background:#3b82f6;border:2px solid #1d4ed8;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;box-shadow:0 2px 8px rgba(59,130,246,0.7);color:#fff;font-weight:700;">' + (count > 1 ? count : '👤') + '</div>',
-                    iconSize: [22, 22], iconAnchor: [11, 11]
+                    html: '<div style="background:#2563eb;border:2px solid #ffffff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:11px;box-shadow:0 2px 8px rgba(37,99,235,0.65);color:#fff;font-weight:700;">' + (count > 1 ? count : 'A') + '</div>',
+                    iconSize: [24, 24], iconAnchor: [12, 12]
                 });
-                var m = L.marker(coords, { icon: asistIcon });
+                var m = L.marker(coords, { icon: asistIcon, zIndexOffset: 500 });
                 var usersList = g.usuarios.map(function (u) {
-                    return '<li style="padding:3px 0;border-bottom:1px solid #f1f5f9;">👤 <strong>' + u.username + '</strong> <span style="color:#64748b;font-size:0.75rem;">(' + u.hora + ')</span></li>';
+                    return '<li style="padding:3px 0;border-bottom:1px solid #f1f5f9;"><strong>' + u.username + '</strong> <span style="color:#64748b;font-size:0.75rem;">(' + u.hora + ')</span></li>';
                 }).join('');
                 var popupHtml = '<div style="min-width:190px;font-family:Inter,sans-serif;">' +
-                    '<div style="background:#1d4ed8;color:#fff;padding:7px 10px;border-radius:6px 6px 0 0;font-weight:700;font-size:0.85rem;margin:-8px -8px 8px;">📍 ' + g.establecimiento + '</div>' +
-                    '<div style="font-size:0.78rem;color:#64748b;margin-bottom:5px;font-weight:600;">' + count + ' persona' + (count > 1 ? 's instaladas' : ' instalada') + '</div>' +
-                    '<ul style="padding:0;margin:0;list-style:none;font-size:0.82rem;">' + usersList + '</ul></div>';
+                    '<div style="background:#1d4ed8;color:#fff;padding:7px 10px;border-radius:4px 4px 0 0;font-weight:700;font-size:0.82rem;margin:-8px -8px 8px;">Asistencia — ' + g.establecimiento + '</div>' +
+                    '<div style="font-size:0.76rem;color:#64748b;margin-bottom:5px;font-weight:600;">' + count + ' persona' + (count > 1 ? 's instaladas' : ' instalada') + '</div>' +
+                    '<ul style="padding:0;margin:0;list-style:none;font-size:0.8rem;">' + usersList + '</ul></div>';
                 m.bindPopup(popupHtml, { maxWidth: 260 });
                 layer.addLayer(m);
                 bounds.push(coords);
@@ -2665,18 +2774,20 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // ── VOTOS — marcadores VERDES ──
         records.forEach(function (r) {
-            if (r.latitud && r.longitud) {
-                var coords = getOffsetCoords(r.latitud, r.longitud);
+            var lat = parseFloat(r.latitud);
+            var lon = parseFloat(r.longitud);
+            if (!isNaN(lat) && !isNaN(lon)) {
+                var coords = getOffsetCoords(lat, lon);
                 var username = (r.usuarios && r.usuarios.username) ? r.usuarios.username : 'Desconocido';
                 var hora = new Date(r.created_at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
                 var m = L.circleMarker(coords, {
-                    radius: 9, fillColor: '#22c55e', color: '#16a34a', weight: 2, opacity: 1, fillOpacity: 0.9
+                    radius: 9, fillColor: '#16a34a', color: '#ffffff', weight: 2, opacity: 1, fillOpacity: 0.92
                 });
                 var popupHtml = '<div style="min-width:190px;font-family:Inter,sans-serif;">' +
-                    '<div style="background:#15803d;color:#fff;padding:7px 10px;border-radius:6px 6px 0 0;font-weight:700;font-size:0.85rem;margin:-8px -8px 8px;">🗳️ Mesa ' + (r.junta_numero || '') + (r.genero ? ' (' + r.genero.charAt(0) + ')' : '') + '</div>' +
-                    '<div style="font-size:0.82rem;color:#334155;"><strong>📍 ' + (r.establecimiento || 'Sin recinto') + '</strong></div>' +
-                    '<div style="font-size:0.8rem;color:#475569;margin-top:4px;">👤 <strong>' + username + '</strong> &bull; 🕐 ' + hora + '</div>' +
-                    '<div style="font-size:0.85rem;color:#3b82f6;font-weight:700;margin-top:5px;padding-top:4px;border-top:1px solid #e2e8f0;">Fabián: ' + (r.cantidad_votos || 0) + ' votos</div></div>';
+                    '<div style="background:#15803d;color:#fff;padding:7px 10px;border-radius:4px 4px 0 0;font-weight:700;font-size:0.82rem;margin:-8px -8px 8px;">Mesa ' + (r.junta_numero || '') + (r.genero ? ' (' + r.genero.charAt(0) + ')' : '') + '</div>' +
+                    '<div style="font-size:0.8rem;color:#334155;"><strong>' + (r.establecimiento || 'Sin recinto') + '</strong></div>' +
+                    '<div style="font-size:0.78rem;color:#475569;margin-top:4px;"><strong>' + username + '</strong> &bull; ' + hora + '</div>' +
+                    '<div style="font-size:0.84rem;color:#111827;font-weight:700;margin-top:5px;padding-top:4px;border-top:1px solid #e2e8f0;">Fabián: ' + (r.cantidad_votos || 0) + ' votos</div></div>';
                 m.bindPopup(popupHtml, { maxWidth: 240 });
                 layer.addLayer(m);
                 bounds.push(coords);
@@ -2686,31 +2797,31 @@ document.addEventListener('DOMContentLoaded', function () {
         // ── SOS ALERTAS — marcadores ROJOS pulsantes ──
         if (alerts) {
             alerts.forEach(function (a) {
-                var lat = a.latitud, lon = a.longitud;
-                if (!lat || !lon) {
-                    var rec = records.find(function (rx) { return rx.establecimiento === a.establecimiento && rx.latitud; });
-                    if (rec) { lat = rec.latitud; lon = rec.longitud; }
+                var lat = parseFloat(a.latitud), lon = parseFloat(a.longitud);
+                if (isNaN(lat) || isNaN(lon)) {
+                    var rec = records.find(function (rx) { return rx.establecimiento === a.establecimiento && !isNaN(parseFloat(rx.latitud)); });
+                    if (rec) { lat = parseFloat(rec.latitud); lon = parseFloat(rec.longitud); }
                 }
-                if ((!lat || !lon) && asistencias) {
-                    var asist = asistencias.find(function (ax) { return ax.establecimiento === a.establecimiento && ax.latitud; });
-                    if (asist) { lat = asist.latitud; lon = asist.longitud; }
+                if ((isNaN(lat) || isNaN(lon)) && asistencias) {
+                    var asist = asistencias.find(function (ax) { return ax.establecimiento === a.establecimiento && !isNaN(parseFloat(ax.latitud)); });
+                    if (asist) { lat = parseFloat(asist.latitud); lon = parseFloat(asist.longitud); }
                 }
-                if (!lat || !lon) return;
+                if (isNaN(lat) || isNaN(lon)) return;
 
                 var coords = getOffsetCoords(lat, lon);
                 var username = a.usuarios ? a.usuarios.username : '—';
                 var hora = new Date(a.created_at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
                 var sosIcon = L.divIcon({
                     className: '',
-                    html: '<div class="sos-map-pin"><span>🚨</span></div>',
+                    html: '<div class="sos-map-pin"><span>!</span></div>',
                     iconSize: [32, 32], iconAnchor: [16, 16]
                 });
-                var m = L.marker(coords, { icon: sosIcon });
+                var m = L.marker(coords, { icon: sosIcon, zIndexOffset: 1000 });
                 var popupHtml = '<div style="min-width:200px;font-family:Inter,sans-serif;">' +
-                    '<div style="background:#dc2626;color:#fff;padding:7px 10px;border-radius:6px 6px 0 0;font-weight:700;font-size:0.85rem;margin:-8px -8px 8px;">🚨 ALERTA SOS</div>' +
-                    '<div style="font-size:0.82rem;color:#334155;"><strong>📍 ' + (a.establecimiento || 'Sin recinto') + '</strong></div>' +
-                    '<div style="background:#fef2f2;border-left:3px solid #dc2626;padding:6px 8px;border-radius:4px;margin-top:6px;font-size:0.82rem;color:#991b1b;font-weight:600;">💬 ' + (a.mensaje || 'Sin mensaje') + '</div>' +
-                    (username && username !== '—' ? '<div style="font-size:0.78rem;color:#475569;margin-top:5px;">👤 <strong>' + username + '</strong> &bull; 🕐 ' + hora + '</div>' : '<div style="font-size:0.78rem;color:#475569;margin-top:5px;">🕐 ' + hora + '</div>') +
+                    '<div style="background:#991b1b;color:#fff;padding:7px 10px;border-radius:4px 4px 0 0;font-weight:700;font-size:0.82rem;margin:-8px -8px 8px;">ALERTA SOS</div>' +
+                    '<div style="font-size:0.8rem;color:#334155;"><strong>' + (a.establecimiento || 'Sin recinto') + '</strong></div>' +
+                    '<div style="background:#fef2f2;border-left:3px solid #991b1b;padding:6px 8px;border-radius:4px;margin-top:6px;font-size:0.8rem;color:#991b1b;font-weight:600;">' + (a.mensaje || 'Sin mensaje') + '</div>' +
+                    (username && username !== '—' ? '<div style="font-size:0.76rem;color:#475569;margin-top:5px;"><strong>' + username + '</strong> &bull; ' + hora + '</div>' : '<div style="font-size:0.76rem;color:#475569;margin-top:5px;">' + hora + '</div>') +
                     '</div>';
                 m.bindPopup(popupHtml, { maxWidth: 260 });
                 layer.addLayer(m);
