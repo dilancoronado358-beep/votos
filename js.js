@@ -1347,12 +1347,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 { label: 'Blancos' }, { label: 'Nulos' }
             ],
             cu: [
-                { label: 'L1' }, { label: 'L4' }, { label: 'L7' },
+                { label: 'L1' }, { label: 'L12-4' }, { label: 'L7' },
                 { label: 'L17-18', color: 'var(--text)' }, { label: 'L63' }, { label: 'L105' },
                 { label: 'Blancos' }, { label: 'Nulos' }
             ],
             cr: [
-                { label: 'L1' }, { label: 'L4' }, { label: 'L7' },
+                { label: 'L1' }, { label: 'L12-4' }, { label: 'L7' },
                 { label: 'L17-18', color: 'var(--text)' }, { label: 'L63' }, { label: 'L105' },
                 { label: 'Blancos' }, { label: 'Nulos' }
             ],
@@ -1388,7 +1388,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ];
         var concUrb = [
             { label: 'Lista 1', color: '#ef4444', key: 'cu_l1' },
-            { label: 'Lista 4', color: '#f59e0b', key: 'cu_l4' },
+            { label: 'Lista 12-4', color: '#f59e0b', key: 'cu_l4' },
             { label: 'Lista 7', color: '#10b981', key: 'cu_l7' },
             { label: 'Lista 17-18', color: '#3b82f6', key: 'cu_l1718', highlight: true },
             { label: 'Lista 63', color: '#8b5cf6', key: 'cu_l63' },
@@ -1396,7 +1396,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ];
         var concRur = [
             { label: 'Lista 1', color: '#ef4444', key: 'cr_l1' },
-            { label: 'Lista 4', color: '#f59e0b', key: 'cr_l4' },
+            { label: 'Lista 12-4', color: '#f59e0b', key: 'cr_l4' },
             { label: 'Lista 7', color: '#10b981', key: 'cr_l7' },
             { label: 'Lista 17-18', color: '#3b82f6', key: 'cr_l1718', highlight: true },
             { label: 'Lista 63', color: '#8b5cf6', key: 'cr_l63' },
@@ -1654,7 +1654,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 { header: 'Blancos Pref.', key: 'prefbla', width: 12 },
                 { header: 'Nulos Pref.', key: 'prefnul', width: 12 },
                 { header: 'CU L1', key: 'cul1', width: 10 },
-                { header: 'CU L4', key: 'cul4', width: 10 },
+                { header: 'CU L12-4', key: 'cul4', width: 12 },
                 { header: 'CU L7', key: 'cul7', width: 10 },
                 { header: 'CU L17-18', key: 'cul1718', width: 12 },
                 { header: 'CU L63', key: 'cul63', width: 10 },
@@ -1662,7 +1662,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 { header: 'Blancos CU', key: 'cubla', width: 12 },
                 { header: 'Nulos CU', key: 'cunul', width: 12 },
                 { header: 'CR L1', key: 'crl1', width: 10 },
-                { header: 'CR L4', key: 'crl4', width: 10 },
+                { header: 'CR L12-4', key: 'crl4', width: 12 },
                 { header: 'CR L7', key: 'crl7', width: 10 },
                 { header: 'CR L17-18', key: 'crl1718', width: 12 },
                 { header: 'CR L63', key: 'crl63', width: 10 },
@@ -1873,11 +1873,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 { label: 'Blancos' }, { label: 'Nulos' }
             ],
             cu: [
-                { label: 'L1' }, { label: 'L4' }, { label: 'L7' }, { label: 'L17-18', color: 'var(--text)' },
+                { label: 'L1' }, { label: 'L12-4' }, { label: 'L7' }, { label: 'L17-18', color: 'var(--text)' },
                 { label: 'L63' }, { label: 'L105' }, { label: 'Blancos' }, { label: 'Nulos' }
             ],
             cr: [
-                { label: 'L1' }, { label: 'L4' }, { label: 'L7' }, { label: 'L17-18', color: 'var(--text)' },
+                { label: 'L1' }, { label: 'L12-4' }, { label: 'L7' }, { label: 'L17-18', color: 'var(--text)' },
                 { label: 'L63' }, { label: 'L105' }, { label: 'Blancos' }, { label: 'Nulos' }
             ],
             jp: [
@@ -1953,7 +1953,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var maxCu = Math.max(cu_1, cu_4, cu_7, cu_17, cu_63, cu_105) || 1;
         createBars('adm-scores-cu', [
             { label: 'Lista 1', val: cu_1, color: '#dc2626' },
-            { label: 'Lista 4', val: cu_4, color: '#d97706' },
+            { label: 'Lista 12-4', val: cu_4, color: '#d97706' },
             { label: 'Lista 7', val: cu_7, color: '#059669' },
             { label: 'Lista 17-18', val: cu_17, color: '#3b82f6' },
             { label: 'Lista 63', val: cu_63, color: '#7c3aed' },
@@ -1969,7 +1969,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var maxCr = Math.max(cr_1, cr_4, cr_7, cr_17, cr_63, cr_105) || 1;
         createBars('adm-scores-cr', [
             { label: 'Lista 1', val: cr_1, color: '#dc2626' },
-            { label: 'Lista 4', val: cr_4, color: '#d97706' },
+            { label: 'Lista 12-4', val: cr_4, color: '#d97706' },
             { label: 'Lista 7', val: cr_7, color: '#059669' },
             { label: 'Lista 17-18', val: cr_17, color: '#3b82f6' },
             { label: 'Lista 63', val: cr_63, color: '#7c3aed' },
@@ -3376,7 +3376,7 @@ document.addEventListener('DOMContentLoaded', function () {
         renderTVDoughnut('chart-tv-cu', 'tv-sum-cu', [
             { label: 'Lista 17-18', val: sumField('cu_l1718'), color: '#3b82f6' },
             { label: 'Lista 1', val: sumField('cu_l1'), color: '#b91c1c' },
-            { label: 'Lista 4', val: sumField('cu_l4'), color: '#b45309' },
+            { label: 'Lista 12-4', val: sumField('cu_l4'), color: '#b45309' },
             { label: 'Lista 7', val: sumField('cu_l7'), color: '#047857' },
             { label: 'Lista 63', val: sumField('cu_l63'), color: '#6d28d9' },
             { label: 'Lista 105', val: sumField('cu_l105'), color: '#0f766e' },
@@ -3388,7 +3388,7 @@ document.addEventListener('DOMContentLoaded', function () {
         renderTVDoughnut('chart-tv-cr', 'tv-sum-cr', [
             { label: 'Lista 17-18', val: sumField('cr_l1718'), color: '#3b82f6' },
             { label: 'Lista 1', val: sumField('cr_l1'), color: '#b91c1c' },
-            { label: 'Lista 4', val: sumField('cr_l4'), color: '#b45309' },
+            { label: 'Lista 12-4', val: sumField('cr_l4'), color: '#b45309' },
             { label: 'Lista 7', val: sumField('cr_l7'), color: '#047857' },
             { label: 'Lista 63', val: sumField('cr_l63'), color: '#6d28d9' },
             { label: 'Lista 105', val: sumField('cr_l105'), color: '#0f766e' },
