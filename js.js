@@ -113,10 +113,11 @@ document.addEventListener('DOMContentLoaded', function () {
         return list.length + '#' + list.map(function (r) {
             return [
                 r.id, r.junta_numero, r.cantidad_votos, r.votos_blancos, r.votos_nulos,
-                r.pref_l4, r.pref_l7, r.pref_l63, r.pref_blancos, r.pref_nulos,
+                r.pref_l1, r.pref_l4, r.pref_l7, r.pref_l63, r.pref_blancos, r.pref_nulos,
                 r.alc_l1, r.alc_l4, r.alc_l7, r.alc_l63, r.alc_l105,
                 r.cu_l1, r.cu_l4, r.cu_l7, r.cu_l1718, r.cu_l63, r.cu_l105, r.cu_blancos, r.cu_nulos,
                 r.cr_l1, r.cr_l4, r.cr_l7, r.cr_l1718, r.cr_l63, r.cr_l105, r.cr_blancos, r.cr_nulos,
+                r.jp_l1, r.jp_l7, r.jp_l124, r.jp_l1718, r.jp_l63, r.jp_l105, r.jp_blancos, r.jp_nulos,
                 r.total_sufragantes, r.establecimiento, r.observaciones, r.evidencia_url, r.created_at
             ].join(':');
         }).join('|');
@@ -945,6 +946,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var observaciones = document.getElementById('observaciones').value.trim();
 
         // Prefecto
+        var prefL1 = parseInt((document.getElementById('pref-l1') || {}).value, 10) || 0;
         var prefL4 = parseInt(document.getElementById('pref-l4').value, 10) || 0;
         var prefL7 = parseInt(document.getElementById('pref-l7').value, 10) || 0;
         var prefL63 = parseInt(document.getElementById('pref-l63').value, 10) || 0;
@@ -977,6 +979,16 @@ document.addEventListener('DOMContentLoaded', function () {
         var crL105 = parseInt(document.getElementById('cr-l105').value, 10) || 0;
         var crBlancos = parseInt(document.getElementById('cr-blancos').value, 10) || 0;
         var crNulos = parseInt(document.getElementById('cr-nulos').value, 10) || 0;
+
+        // Junta Parroquial
+        var jpL1 = parseInt((document.getElementById('jp-l1') || {}).value, 10) || 0;
+        var jpL7 = parseInt((document.getElementById('jp-l7') || {}).value, 10) || 0;
+        var jpL124 = parseInt((document.getElementById('jp-l124') || {}).value, 10) || 0;
+        var jpL1718 = parseInt((document.getElementById('jp-l1718') || {}).value, 10) || 0;
+        var jpL63 = parseInt((document.getElementById('jp-l63') || {}).value, 10) || 0;
+        var jpL105 = parseInt((document.getElementById('jp-l105') || {}).value, 10) || 0;
+        var jpBlancos = parseInt((document.getElementById('jp-blancos') || {}).value, 10) || 0;
+        var jpNulos = parseInt((document.getElementById('jp-nulos') || {}).value, 10) || 0;
 
         // Validaciones explícitas y visibles
         if (!currentUser) { showToast('Su sesión ha expirado', 'error'); logout(); return; }
@@ -1027,7 +1039,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     observaciones: observaciones + ' [Enviado Offline]',
                     user_id: currentUser.id,
                     // Prefecto
-                    pref_l4: prefL4, pref_l7: prefL7, pref_l63: prefL63,
+                    pref_l1: prefL1, pref_l4: prefL4, pref_l7: prefL7, pref_l63: prefL63,
                     pref_blancos: prefBlancos, pref_nulos: prefNulos,
                     // Alcalde
                     alc_l1: alcL1, alc_l4: alcL4, alc_l7: alcL7,
@@ -1038,6 +1050,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     // Concejales Rurales
                     cr_l1: crL1, cr_l4: crL4, cr_l7: crL7, cr_l1718: crL1718, cr_l63: crL63, cr_l105: crL105,
                     cr_blancos: crBlancos, cr_nulos: crNulos,
+                    // Junta Parroquial
+                    jp_l1: jpL1, jp_l7: jpL7, jp_l124: jpL124, jp_l1718: jpL1718, jp_l63: jpL63, jp_l105: jpL105,
+                    jp_blancos: jpBlancos, jp_nulos: jpNulos,
                     evidencia_b64: b64,
                     fileName: compressedFile.name
                 });
@@ -1079,7 +1094,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 evidencia_url: publicUrl,
                 user_id: currentUser.id,
                 // Prefecto
-                pref_l4: prefL4, pref_l7: prefL7, pref_l63: prefL63,
+                pref_l1: prefL1, pref_l4: prefL4, pref_l7: prefL7, pref_l63: prefL63,
                 pref_blancos: prefBlancos, pref_nulos: prefNulos,
                 // Alcalde (otros)
                 alc_l1: alcL1, alc_l4: alcL4, alc_l7: alcL7,
@@ -1089,7 +1104,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 cu_blancos: cuBlancos, cu_nulos: cuNulos,
                 // Concejales Rurales
                 cr_l1: crL1, cr_l4: crL4, cr_l7: crL7, cr_l1718: crL1718, cr_l63: crL63, cr_l105: crL105,
-                cr_blancos: crBlancos, cr_nulos: crNulos
+                cr_blancos: crBlancos, cr_nulos: crNulos,
+                // Junta Parroquial
+                jp_l1: jpL1, jp_l7: jpL7, jp_l124: jpL124, jp_l1718: jpL1718, jp_l63: jpL63, jp_l105: jpL105,
+                jp_blancos: jpBlancos, jp_nulos: jpNulos
             };
 
             if (existingId) {
@@ -1110,7 +1128,12 @@ document.addEventListener('DOMContentLoaded', function () {
             document.querySelector('.file-upload-wrapper').classList.remove('has-file');
         } catch (err) {
             console.error('Error al subir:', err);
-            showMesaSubmitError('Error al enviar resultados: ' + (err.message || 'Intente nuevamente.'));
+            var errMsg = (err && err.message) ? err.message : 'Intente nuevamente.';
+            if ((err && (err.code === '42703' || err.code === 'PGRST204')) || /pref_l1|jp_/i.test(errMsg)) {
+                showMesaSubmitError('Faltan las columnas nuevas (Prefecto L1 / Junta Parroquial) en la base de datos. Ejecute el SQL de actualización en Supabase.');
+            } else {
+                showMesaSubmitError('Error al enviar resultados: ' + errMsg);
+            }
         } finally {
             if (btnSubmit) {
                 btnSubmit.disabled = false;
@@ -1285,7 +1308,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     window._switchTab = function (tab) {
         _currentTab = tab;
-        var panels = ['alcalde', 'prefecto', 'cu', 'cr'];
+        var panels = ['alcalde', 'prefecto', 'cu', 'cr', 'jp'];
         panels.forEach(function (p) {
             var panel = document.getElementById('panel-' + p);
             var btn = document.getElementById('tab-' + p);
@@ -1315,12 +1338,12 @@ document.addEventListener('DOMContentLoaded', function () {
         var configs = {
             alcalde: [
                 { label: 'Fabián (L17-18)', color: 'var(--text)' },
-                { label: 'L1 Lucero' }, { label: 'L4 Ponce' }, { label: 'L7 Jácome' },
+                { label: 'L1 Lucero' }, { label: 'L12-4 Ponce' }, { label: 'L7 Jácome' },
                 { label: 'L63 Castillo' }, { label: 'L105 Proaño' },
                 { label: 'Blancos' }, { label: 'Nulos' }
             ],
             prefecto: [
-                { label: 'L4 Romo' }, { label: 'L7 Poso' }, { label: 'L63 J. Robles' },
+                { label: 'L1 Chulde' }, { label: 'L12-4 Romo' }, { label: 'L7 Poso' }, { label: 'L63 J. Robles' },
                 { label: 'Blancos' }, { label: 'Nulos' }
             ],
             cu: [
@@ -1330,6 +1353,11 @@ document.addEventListener('DOMContentLoaded', function () {
             ],
             cr: [
                 { label: 'L1' }, { label: 'L4' }, { label: 'L7' },
+                { label: 'L17-18', color: 'var(--text)' }, { label: 'L63' }, { label: 'L105' },
+                { label: 'Blancos' }, { label: 'Nulos' }
+            ],
+            jp: [
+                { label: 'L1' }, { label: 'L7' }, { label: 'L12-4' },
                 { label: 'L17-18', color: 'var(--text)' }, { label: 'L63' }, { label: 'L105' },
                 { label: 'Blancos' }, { label: 'Nulos' }
             ]
@@ -1347,13 +1375,14 @@ document.addEventListener('DOMContentLoaded', function () {
         var alcalde = [
             { label: 'Fabián Robles', sub: 'Lista 17-18', color: '#3b82f6', key: 'cantidad_votos', highlight: true },
             { label: 'Raúl Lucero', sub: 'Lista 1', color: '#ef4444', key: 'alc_l1' },
-            { label: 'Andrés Ponce', sub: 'Lista 4', color: '#f59e0b', key: 'alc_l4' },
+            { label: 'Andrés Ponce', sub: 'Lista 12-4', color: '#f59e0b', key: 'alc_l4' },
             { label: 'Gabriel Jácome', sub: 'Lista 7', color: '#10b981', key: 'alc_l7' },
             { label: 'Rubén Castillo', sub: 'Lista 63', color: '#8b5cf6', key: 'alc_l63' },
             { label: 'Javier Proaño', sub: 'Lista 105', color: '#ec4899', key: 'alc_l105' },
         ];
         var prefecto = [
-            { label: 'Edison Romo', sub: 'Lista 4', color: '#f59e0b', key: 'pref_l4' },
+            { label: 'Segundo Chulde', sub: 'Lista 1', color: '#ef4444', key: 'pref_l1' },
+            { label: 'Edison Romo', sub: 'Lista 12-4', color: '#f59e0b', key: 'pref_l4' },
             { label: 'Lucia Poso', sub: 'Lista 7', color: '#10b981', key: 'pref_l7' },
             { label: 'Julio Robles', sub: 'Lista 63', color: '#8b5cf6', key: 'pref_l63' },
         ];
@@ -1372,6 +1401,14 @@ document.addEventListener('DOMContentLoaded', function () {
             { label: 'Lista 17-18', color: '#3b82f6', key: 'cr_l1718', highlight: true },
             { label: 'Lista 63', color: '#8b5cf6', key: 'cr_l63' },
             { label: 'Lista 105', color: '#ec4899', key: 'cr_l105' },
+        ];
+        var juntaParr = [
+            { label: 'Lista 1', color: '#ef4444', key: 'jp_l1' },
+            { label: 'Lista 7', color: '#10b981', key: 'jp_l7' },
+            { label: 'Lista 12 - 4', color: '#f59e0b', key: 'jp_l124' },
+            { label: 'Lista 17 - 18', color: '#3b82f6', key: 'jp_l1718', highlight: true },
+            { label: 'Lista 63', color: '#8b5cf6', key: 'jp_l63' },
+            { label: 'Lista 105', color: '#ec4899', key: 'jp_l105' },
         ];
 
         function buildBar(containerId, candidates) {
@@ -1402,6 +1439,7 @@ document.addEventListener('DOMContentLoaded', function () {
         buildBar('scores-prefecto', prefecto);
         buildBar('scores-cu', concUrb);
         buildBar('scores-cr', concRur);
+        buildBar('scores-jp', juntaParr);
     }
 
     function renderDashboardTable() {
@@ -1455,6 +1493,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     '<td style="color:var(--danger);">' + (rec.votos_nulos || 0) + '</td>';
             } else if (tab === 'prefecto') {
                 dataCells =
+                    '<td>' + (rec.pref_l1 || 0) + '</td>' +
                     '<td>' + (rec.pref_l4 || 0) + '</td>' +
                     '<td>' + (rec.pref_l7 || 0) + '</td>' +
                     '<td>' + (rec.pref_l63 || 0) + '</td>' +
@@ -1480,6 +1519,16 @@ document.addEventListener('DOMContentLoaded', function () {
                     '<td>' + (rec.cr_l105 || 0) + '</td>' +
                     '<td style="color:var(--text-muted);">' + (rec.cr_blancos || 0) + '</td>' +
                     '<td style="color:var(--danger);">' + (rec.cr_nulos || 0) + '</td>';
+            } else if (tab === 'jp') {
+                dataCells =
+                    '<td>' + (rec.jp_l1 || 0) + '</td>' +
+                    '<td>' + (rec.jp_l7 || 0) + '</td>' +
+                    '<td>' + (rec.jp_l124 || 0) + '</td>' +
+                    '<td style="color:#3b82f6; font-weight:800;">' + (rec.jp_l1718 || 0) + '</td>' +
+                    '<td>' + (rec.jp_l63 || 0) + '</td>' +
+                    '<td>' + (rec.jp_l105 || 0) + '</td>' +
+                    '<td style="color:var(--text-muted);">' + (rec.jp_blancos || 0) + '</td>' +
+                    '<td style="color:var(--danger);">' + (rec.jp_nulos || 0) + '</td>';
             }
 
             var tr = document.createElement('tr');
@@ -1592,13 +1641,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 { header: 'Recinto/Establecimiento', key: 'est', width: 35 },
                 { header: 'Votos Fabián (Alc L17-18)', key: 'votos', width: 20 },
                 { header: 'Alc L1 Lucero', key: 'alcl1', width: 14 },
-                { header: 'Alc L4 Ponce', key: 'alcl4', width: 14 },
+                { header: 'Alc L12-4 Ponce', key: 'alcl4', width: 16 },
                 { header: 'Alc L7 Jácome', key: 'alcl7', width: 14 },
                 { header: 'Alc L63 Castillo', key: 'alcl63', width: 14 },
                 { header: 'Alc L105 Proaño', key: 'alcl105', width: 14 },
                 { header: 'Blancos Alc.', key: 'bla', width: 12 },
                 { header: 'Nulos Alc.', key: 'nul', width: 12 },
-                { header: 'Pref L4 Romo', key: 'prefl4', width: 14 },
+                { header: 'Pref L1 Chulde', key: 'prefl1', width: 14 },
+                { header: 'Pref L12-4 Romo', key: 'prefl4', width: 16 },
                 { header: 'Pref L7 Poso', key: 'prefl7', width: 14 },
                 { header: 'Pref L63 Robles', key: 'prefl63', width: 14 },
                 { header: 'Blancos Pref.', key: 'prefbla', width: 12 },
@@ -1619,6 +1669,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 { header: 'CR L105', key: 'crl105', width: 10 },
                 { header: 'Blancos CR', key: 'crbla', width: 12 },
                 { header: 'Nulos CR', key: 'crnul', width: 12 },
+                { header: 'JP L1', key: 'jpl1', width: 10 },
+                { header: 'JP L7', key: 'jpl7', width: 10 },
+                { header: 'JP L12-4', key: 'jpl124', width: 10 },
+                { header: 'JP L17-18', key: 'jpl1718', width: 12 },
+                { header: 'JP L63', key: 'jpl63', width: 10 },
+                { header: 'JP L105', key: 'jpl105', width: 10 },
+                { header: 'Blancos JP', key: 'jpbla', width: 12 },
+                { header: 'Nulos JP', key: 'jpnul', width: 12 },
                 { header: 'Total Padrón', key: 'pad', width: 15 },
                 { header: 'Latitud', key: 'lat', width: 15 },
                 { header: 'Longitud', key: 'lon', width: 15 },
@@ -1629,7 +1687,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             ws2.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
             ws2.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2563EB' } };
-            ws2.autoFilter = 'A1:M1';
+            ws2.autoFilter = 'A1:AV1';
 
             baseFiltered.forEach(function (r) {
                 var usrName = (r.usuarios && r.usuarios.username) ? r.usuarios.username : 'Desconocido';
@@ -1643,7 +1701,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     alcl63: r.alc_l63 || 0, alcl105: r.alc_l105 || 0,
                     bla: r.votos_blancos || 0,
                     nul: r.votos_nulos || 0,
-                    prefl4: r.pref_l4 || 0, prefl7: r.pref_l7 || 0, prefl63: r.pref_l63 || 0,
+                    prefl1: r.pref_l1 || 0, prefl4: r.pref_l4 || 0, prefl7: r.pref_l7 || 0, prefl63: r.pref_l63 || 0,
                     prefbla: r.pref_blancos || 0, prefnul: r.pref_nulos || 0,
                     cul1: r.cu_l1 || 0, cul4: r.cu_l4 || 0, cul7: r.cu_l7 || 0,
                     cul1718: r.cu_l1718 || 0, cul63: r.cu_l63 || 0, cul105: r.cu_l105 || 0,
@@ -1651,6 +1709,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     crl1: r.cr_l1 || 0, crl4: r.cr_l4 || 0, crl7: r.cr_l7 || 0,
                     crl1718: r.cr_l1718 || 0, crl63: r.cr_l63 || 0, crl105: r.cr_l105 || 0,
                     crbla: r.cr_blancos || 0, crnul: r.cr_nulos || 0,
+                    jpl1: r.jp_l1 || 0, jpl7: r.jp_l7 || 0, jpl124: r.jp_l124 || 0,
+                    jpl1718: r.jp_l1718 || 0, jpl63: r.jp_l63 || 0, jpl105: r.jp_l105 || 0,
+                    jpbla: r.jp_blancos || 0, jpnul: r.jp_nulos || 0,
                     pad: r.total_sufragantes || 0,
                     lat: r.latitud || '', lon: r.longitud || '',
                     obs: r.observaciones || '',
@@ -1756,7 +1817,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var _admCurrentTab = 'alcalde';
     window._admSwitchTab = function (tab) {
         _admCurrentTab = tab;
-        ['alcalde', 'prefecto', 'cu', 'cr'].forEach(function (p) {
+        ['alcalde', 'prefecto', 'cu', 'cr', 'jp'].forEach(function (p) {
             var panel = document.getElementById('adm-panel-' + p);
             var btn = document.getElementById('adm-tab-' + p);
             if (!panel || !btn) return;
@@ -1780,7 +1841,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var _admTableCurrentTab = 'alcalde';
     window._admTableTab = function (tab) {
         _admTableCurrentTab = tab;
-        ['alcalde', 'prefecto', 'cu', 'cr'].forEach(function (p) {
+        ['alcalde', 'prefecto', 'cu', 'cr', 'jp'].forEach(function (p) {
             var btn = document.getElementById('adm-ttab-' + p);
             if (!btn) return;
             if (p === tab) {
@@ -1803,12 +1864,12 @@ document.addEventListener('DOMContentLoaded', function () {
         var configs = {
             alcalde: [
                 { label: 'Fabián (L17-18)', color: 'var(--text)' },
-                { label: 'L1 Lucero' }, { label: 'L4 Ponce' }, { label: 'L7 Jácome' },
+                { label: 'L1 Lucero' }, { label: 'L12-4 Ponce' }, { label: 'L7 Jácome' },
                 { label: 'L63 Cast.' }, { label: 'L105 Proaño' },
                 { label: 'Blancos' }, { label: 'Nulos' }
             ],
             prefecto: [
-                { label: 'L4 Romo' }, { label: 'L7 Poso' }, { label: 'L63 Robles' },
+                { label: 'L1 Chulde' }, { label: 'L12-4 Romo' }, { label: 'L7 Poso' }, { label: 'L63 Robles' },
                 { label: 'Blancos' }, { label: 'Nulos' }
             ],
             cu: [
@@ -1817,6 +1878,10 @@ document.addEventListener('DOMContentLoaded', function () {
             ],
             cr: [
                 { label: 'L1' }, { label: 'L4' }, { label: 'L7' }, { label: 'L17-18', color: 'var(--text)' },
+                { label: 'L63' }, { label: 'L105' }, { label: 'Blancos' }, { label: 'Nulos' }
+            ],
+            jp: [
+                { label: 'L1' }, { label: 'L7' }, { label: 'L12-4' }, { label: 'L17-18', color: 'var(--text)' },
                 { label: 'L63' }, { label: 'L105' }, { label: 'Blancos' }, { label: 'Nulos' }
             ]
         };
@@ -1861,18 +1926,20 @@ document.addEventListener('DOMContentLoaded', function () {
         createBars('adm-scores-alcalde', [
             { label: 'Fabián (17-18)', val: alc_f, color: '#3b82f6' },
             { label: 'Lucero (1)', val: alc_1, color: '#dc2626' },
-            { label: 'Ponce (4)', val: alc_4, color: '#d97706' },
+            { label: 'Ponce (12-4)', val: alc_4, color: '#d97706' },
             { label: 'Jácome (7)', val: alc_7, color: '#059669' },
             { label: 'Castillo (63)', val: alc_63, color: '#7c3aed' },
             { label: 'Proaño (105)', val: alc_105, color: '#db2777' }
         ], maxAlc);
 
+        var pref_1 = records.reduce(function (s, r) { return s + (r.pref_l1 || 0); }, 0);
         var pref_4 = records.reduce(function (s, r) { return s + (r.pref_l4 || 0); }, 0);
         var pref_7 = records.reduce(function (s, r) { return s + (r.pref_l7 || 0); }, 0);
         var pref_63 = records.reduce(function (s, r) { return s + (r.pref_l63 || 0); }, 0);
-        var maxPref = Math.max(pref_4, pref_7, pref_63) || 1;
+        var maxPref = Math.max(pref_1, pref_4, pref_7, pref_63) || 1;
         createBars('adm-scores-prefecto', [
-            { label: 'Romo (4)', val: pref_4, color: '#d97706' },
+            { label: 'Chulde (1)', val: pref_1, color: '#dc2626' },
+            { label: 'Romo (12-4)', val: pref_4, color: '#d97706' },
             { label: 'Poso (7)', val: pref_7, color: '#059669' },
             { label: 'Robles (63)', val: pref_63, color: '#7c3aed' }
         ], maxPref);
@@ -1908,6 +1975,22 @@ document.addEventListener('DOMContentLoaded', function () {
             { label: 'Lista 63', val: cr_63, color: '#7c3aed' },
             { label: 'Lista 105', val: cr_105, color: '#db2777' }
         ], maxCr);
+
+        var jp_1 = records.reduce(function (s, r) { return s + (r.jp_l1 || 0); }, 0);
+        var jp_7 = records.reduce(function (s, r) { return s + (r.jp_l7 || 0); }, 0);
+        var jp_124 = records.reduce(function (s, r) { return s + (r.jp_l124 || 0); }, 0);
+        var jp_17 = records.reduce(function (s, r) { return s + (r.jp_l1718 || 0); }, 0);
+        var jp_63 = records.reduce(function (s, r) { return s + (r.jp_l63 || 0); }, 0);
+        var jp_105 = records.reduce(function (s, r) { return s + (r.jp_l105 || 0); }, 0);
+        var maxJp = Math.max(jp_1, jp_7, jp_124, jp_17, jp_63, jp_105) || 1;
+        createBars('adm-scores-jp', [
+            { label: 'Lista 1', val: jp_1, color: '#dc2626' },
+            { label: 'Lista 7', val: jp_7, color: '#059669' },
+            { label: 'Lista 12 - 4', val: jp_124, color: '#d97706' },
+            { label: 'Lista 17 - 18', val: jp_17, color: '#3b82f6' },
+            { label: 'Lista 63', val: jp_63, color: '#7c3aed' },
+            { label: 'Lista 105', val: jp_105, color: '#db2777' }
+        ], maxJp);
     }
 
     function renderAdminDashboardTable() {
@@ -1956,6 +2039,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     '<td style="color:var(--danger);">' + (rec.votos_nulos || 0) + '</td>';
             } else if (tab === 'prefecto') {
                 dataCells =
+                    '<td>' + (rec.pref_l1 || 0) + '</td>' +
                     '<td>' + (rec.pref_l4 || 0) + '</td>' +
                     '<td>' + (rec.pref_l7 || 0) + '</td>' +
                     '<td>' + (rec.pref_l63 || 0) + '</td>' +
@@ -1981,6 +2065,16 @@ document.addEventListener('DOMContentLoaded', function () {
                     '<td>' + (rec.cr_l105 || 0) + '</td>' +
                     '<td style="color:var(--text-muted);">' + (rec.cr_blancos || 0) + '</td>' +
                     '<td style="color:var(--danger);">' + (rec.cr_nulos || 0) + '</td>';
+            } else if (tab === 'jp') {
+                dataCells =
+                    '<td>' + (rec.jp_l1 || 0) + '</td>' +
+                    '<td>' + (rec.jp_l7 || 0) + '</td>' +
+                    '<td>' + (rec.jp_l124 || 0) + '</td>' +
+                    '<td style="color:#3b82f6; font-weight:800;">' + (rec.jp_l1718 || 0) + '</td>' +
+                    '<td>' + (rec.jp_l63 || 0) + '</td>' +
+                    '<td>' + (rec.jp_l105 || 0) + '</td>' +
+                    '<td style="color:var(--text-muted);">' + (rec.jp_blancos || 0) + '</td>' +
+                    '<td style="color:var(--danger);">' + (rec.jp_nulos || 0) + '</td>';
             }
 
             var tr = document.createElement('tr');
@@ -2279,7 +2373,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 labels: [
                     'Fabián Robles (L17-18)',
                     'Raúl Lucero (L1)',
-                    'Andrés Ponce (L4)',
+                    'Andrés Ponce (L12-4)',
                     'Gabriel Jácome (L7)',
                     'Rubén Castillo (L63)',
                     'Javier Proaño (L105)',
@@ -2565,7 +2659,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var alcalde = [
                 { label: 'Fabián Robles', sub: 'Lista 17-18', key: 'cantidad_votos', color: [37, 99, 235] },
                 { label: 'Raúl Lucero', sub: 'Lista 1', key: 'alc_l1', color: [220, 38, 38] },
-                { label: 'Andrés Ponce', sub: 'Lista 4', key: 'alc_l4', color: [217, 119, 6] },
+                { label: 'Andrés Ponce', sub: 'Lista 12-4', key: 'alc_l4', color: [217, 119, 6] },
                 { label: 'Gabriel Jácome', sub: 'Lista 7', key: 'alc_l7', color: [5, 150, 105] },
                 { label: 'Rubén Castillo', sub: 'Lista 63', key: 'alc_l63', color: [124, 58, 237] },
                 { label: 'Javier Proaño', sub: 'Lista 105', key: 'alc_l105', color: [219, 39, 119] },
@@ -2612,14 +2706,15 @@ document.addEventListener('DOMContentLoaded', function () {
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(10);
             doc.setTextColor(109, 40, 217);
-            doc.text('👑  RESULTADOS PREFECTO', margin, y);
+            doc.text('RESULTADOS PREFECTO', margin, y);
             doc.setDrawColor(124, 58, 237);
             doc.setLineWidth(0.4);
             doc.line(margin, y + 2, pageW - margin, y + 2);
             y += 7;
 
             var prefecto = [
-                { label: 'Edison Romo', sub: 'Lista 4', key: 'pref_l4', color: [217, 119, 6] },
+                { label: 'Segundo Chulde', sub: 'Lista 1', key: 'pref_l1', color: [220, 38, 38] },
+                { label: 'Edison Romo', sub: 'Lista 12-4', key: 'pref_l4', color: [217, 119, 6] },
                 { label: 'Lucia Poso', sub: 'Lista 7', key: 'pref_l7', color: [5, 150, 105] },
                 { label: 'Julio Robles', sub: 'Lista 63', key: 'pref_l63', color: [124, 58, 237] },
             ];
@@ -2636,13 +2731,53 @@ document.addEventListener('DOMContentLoaded', function () {
                 doc.text(c.label + ' (' + c.sub + ')', margin, y + 4.5);
                 doc.setFont('helvetica', 'bold'); doc.setTextColor(c.color[0], c.color[1], c.color[2]);
                 doc.text(val.toLocaleString(), pageW - margin, y + 4.5, { align: 'right' });
-                y += 9;
+                y += 8.5;
             });
             var prefBla = data.reduce(function (s, r) { return s + (r.pref_blancos || 0); }, 0);
             var prefNul = data.reduce(function (s, r) { return s + (r.pref_nulos || 0); }, 0);
             doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(107, 114, 128);
             doc.text('Blancos: ' + prefBla + '   Nulos: ' + prefNul, margin, y + 2);
-            y += 12;
+            y += 10;
+
+            // ── JUNTA PARROQUIAL ────────────────────────────────────────
+            if (y > 220) { doc.addPage(); y = 20; }
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10);
+            doc.setTextColor(30, 41, 59);
+            doc.text('RESULTADOS JUNTA PARROQUIAL', margin, y);
+            doc.setDrawColor(71, 85, 105);
+            doc.setLineWidth(0.4);
+            doc.line(margin, y + 2, pageW - margin, y + 2);
+            y += 7;
+
+            var juntaParrPdf = [
+                { label: 'Lista 1', key: 'jp_l1', color: [220, 38, 38] },
+                { label: 'Lista 7', key: 'jp_l7', color: [5, 150, 105] },
+                { label: 'Lista 12 - 4', key: 'jp_l124', color: [217, 119, 6] },
+                { label: 'Lista 17 - 18', key: 'jp_l1718', color: [37, 99, 235] },
+                { label: 'Lista 63', key: 'jp_l63', color: [124, 58, 237] },
+                { label: 'Lista 105', key: 'jp_l105', color: [219, 39, 119] },
+            ];
+            var jpTotals = juntaParrPdf.map(function (c) { return data.reduce(function (s, r) { return s + (r[c.key] || 0); }, 0); });
+            var jpMax = Math.max.apply(null, jpTotals) || 1;
+
+            juntaParrPdf.forEach(function (c, i) {
+                var val = jpTotals[i];
+                var barW3 = (val / jpMax) * barMaxW;
+                doc.setFillColor(241, 245, 249);
+                doc.roundedRect(margin + 48, y, barMaxW, 6, 1, 1, 'F');
+                if (barW3 > 0) { doc.setFillColor(c.color[0], c.color[1], c.color[2]); doc.roundedRect(margin + 48, y, barW3, 6, 1, 1, 'F'); }
+                doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(30, 41, 59);
+                doc.text(c.label, margin, y + 4.5);
+                doc.setFont('helvetica', 'bold'); doc.setTextColor(c.color[0], c.color[1], c.color[2]);
+                doc.text(val.toLocaleString(), pageW - margin, y + 4.5, { align: 'right' });
+                y += 8.5;
+            });
+            var jpBla = data.reduce(function (s, r) { return s + (r.jp_blancos || 0); }, 0);
+            var jpNul = data.reduce(function (s, r) { return s + (r.jp_nulos || 0); }, 0);
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(107, 114, 128);
+            doc.text('Blancos: ' + jpBla + '   Nulos: ' + jpNul, margin, y + 2);
+            y += 10;
 
             // ── TABLA MESAS ─────────────────────────────────────────────
             doc.addPage();
@@ -2654,7 +2789,7 @@ document.addEventListener('DOMContentLoaded', function () {
             doc.text('DETALLE POR MESA RECEPTORA', pageW / 2, 9, { align: 'center' });
 
             // Cabecera tabla
-            var cols = ['Mesa', 'Género', 'Establecimiento', 'Fabián (L17-18)', 'L1', 'L4', 'L7', 'L63', 'L105', 'Blancos', 'Nulos'];
+            var cols = ['Mesa', 'Género', 'Establecimiento', 'Fabián (L17-18)', 'L1', 'L12-4', 'L7', 'L63', 'L105', 'Blancos', 'Nulos'];
             var colW = [14, 14, 58, 22, 10, 10, 10, 10, 10, 14, 12];
             var colX = [];
             var cx = margin;
@@ -3200,10 +3335,10 @@ document.addEventListener('DOMContentLoaded', function () {
                             position: 'right',
                             labels: {
                                 color: hasData ? '#d4d4d8' : '#71717a',
-                                font: { family: 'Inter, sans-serif', size: 10.5, weight: '600' },
-                                boxWidth: 9,
-                                boxHeight: 9,
-                                padding: 7
+                                font: { family: 'Inter, sans-serif', size: 10, weight: '600' },
+                                boxWidth: 8,
+                                boxHeight: 8,
+                                padding: 5
                             }
                         }
                     }
@@ -3219,7 +3354,7 @@ document.addEventListener('DOMContentLoaded', function () {
         renderTVDoughnut('chart-tv-distribucion', 'tv-sum-alcalde', [
             { label: 'Fabián L17-18', val: totalVotos, color: '#3b82f6' },
             { label: 'Lucero L1', val: sumField('alc_l1'), color: '#b91c1c' },
-            { label: 'Ponce L4', val: sumField('alc_l4'), color: '#b45309' },
+            { label: 'Ponce L12-4', val: sumField('alc_l4'), color: '#b45309' },
             { label: 'Jácome L7', val: sumField('alc_l7'), color: '#047857' },
             { label: 'Castillo L63', val: sumField('alc_l63'), color: '#6d28d9' },
             { label: 'Proaño L105', val: sumField('alc_l105'), color: '#0f766e' },
@@ -3229,9 +3364,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // 2. Prefecto
         renderTVDoughnut('chart-tv-prefecto', 'tv-sum-prefecto', [
-            { label: 'Romo L4', val: sumField('pref_l4'), color: '#b45309' },
+            { label: 'Chulde L1', val: sumField('pref_l1'), color: '#b91c1c' },
+            { label: 'Romo L12-4', val: sumField('pref_l4'), color: '#b45309' },
             { label: 'Poso L7', val: sumField('pref_l7'), color: '#047857' },
-            { label: 'J. Robles L63', val: sumField('pref_l63'), color: '#3b82f6' },
+            { label: 'J. Robles L63', val: sumField('pref_l63'), color: '#6d28d9' },
             { label: 'Blancos', val: sumField('pref_blancos'), color: '#71717a' },
             { label: 'Nulos', val: sumField('pref_nulos'), color: '#3f3f46' }
         ]);
@@ -3258,6 +3394,18 @@ document.addEventListener('DOMContentLoaded', function () {
             { label: 'Lista 105', val: sumField('cr_l105'), color: '#0f766e' },
             { label: 'Blancos', val: sumField('cr_blancos'), color: '#71717a' },
             { label: 'Nulos', val: sumField('cr_nulos'), color: '#3f3f46' }
+        ]);
+
+        // 5. Junta Parroquial
+        renderTVDoughnut('chart-tv-jp', 'tv-sum-jp', [
+            { label: 'Lista 17-18', val: sumField('jp_l1718'), color: '#3b82f6' },
+            { label: 'Lista 1', val: sumField('jp_l1'), color: '#b91c1c' },
+            { label: 'Lista 7', val: sumField('jp_l7'), color: '#047857' },
+            { label: 'Lista 12-4', val: sumField('jp_l124'), color: '#b45309' },
+            { label: 'Lista 63', val: sumField('jp_l63'), color: '#6d28d9' },
+            { label: 'Lista 105', val: sumField('jp_l105'), color: '#0f766e' },
+            { label: 'Blancos', val: sumField('jp_blancos'), color: '#71717a' },
+            { label: 'Nulos', val: sumField('jp_nulos'), color: '#3f3f46' }
         ]);
     };
 

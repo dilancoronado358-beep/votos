@@ -191,11 +191,13 @@
                     <button id="adm-tab-prefecto" onclick="window._admSwitchTab('prefecto')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">Prefecto</button>
                     <button id="adm-tab-cu" onclick="window._admSwitchTab('cu')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">Conc. Urbanos</button>
                     <button id="adm-tab-cr" onclick="window._admSwitchTab('cr')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">Conc. Rurales</button>
+                    <button id="adm-tab-jp" onclick="window._admSwitchTab('jp')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">Junta Parr.</button>
                 </div>
                 <div id="adm-panel-alcalde" style="padding:16px;"><div id="adm-scores-alcalde" style="display:flex; flex-direction:column; gap:8px;"></div></div>
                 <div id="adm-panel-prefecto" style="padding:16px; display:none;"><div id="adm-scores-prefecto" style="display:flex; flex-direction:column; gap:8px;"></div></div>
                 <div id="adm-panel-cu" style="padding:16px; display:none;"><div id="adm-scores-cu" style="display:flex; flex-direction:column; gap:8px;"></div></div>
                 <div id="adm-panel-cr" style="padding:16px; display:none;"><div id="adm-scores-cr" style="display:flex; flex-direction:column; gap:8px;"></div></div>
+                <div id="adm-panel-jp" style="padding:16px; display:none;"><div id="adm-scores-jp" style="display:flex; flex-direction:column; gap:8px;"></div></div>
             </div>
 
             <!-- Admin Middle Grid (Chart + Ranking) -->
@@ -275,6 +277,7 @@
                     <button id="adm-ttab-prefecto" onclick="window._admTableTab('prefecto')" style="padding:6px 14px; border-radius:6px; border:1.5px solid var(--surface-border); background:transparent; color:var(--text-muted); font-size:0.8rem; font-weight:600; cursor:pointer; white-space:nowrap;">Prefecto</button>
                     <button id="adm-ttab-cu" onclick="window._admTableTab('cu')" style="padding:6px 14px; border-radius:6px; border:1.5px solid var(--surface-border); background:transparent; color:var(--text-muted); font-size:0.8rem; font-weight:600; cursor:pointer; white-space:nowrap;">Conc. Urb.</button>
                     <button id="adm-ttab-cr" onclick="window._admTableTab('cr')" style="padding:6px 14px; border-radius:6px; border:1.5px solid var(--surface-border); background:transparent; color:var(--text-muted); font-size:0.8rem; font-weight:600; cursor:pointer; white-space:nowrap;">Conc. Rur.</button>
+                    <button id="adm-ttab-jp" onclick="window._admTableTab('jp')" style="padding:6px 14px; border-radius:6px; border:1.5px solid var(--surface-border); background:transparent; color:var(--text-muted); font-size:0.8rem; font-weight:600; cursor:pointer; white-space:nowrap;">Junta Parr.</button>
                 </div>
                 <input type="text" id="admin-search-votos" class="search-input" placeholder="Buscar por mesa, recinto o usuario...">
                 <div class="table-responsive">
@@ -283,7 +286,7 @@
                             <tr id="admin-table-head">
                                 <th>Mesa / Establ.</th>
                                 <th style="color:var(--primary); font-weight:800;">Fabián (L17-18)</th>
-                                <th>L1 Lucero</th><th>L4 Ponce</th><th>L7 Jácome</th><th>L63 Cast.</th><th>L105 Proaño</th>
+                                <th>L1 Lucero</th><th>L12-4 Ponce</th><th>L7 Jácome</th><th>L63 Cast.</th><th>L105 Proaño</th>
                                 <th>Blancos</th><th>Nulos</th>
                                 <th>Padrón</th><th>Hora</th><th>GPS</th><th>Acta</th><th>Usuario</th>
                             </tr>
@@ -438,9 +441,13 @@
                     <div class="dignidad-section">
                         <h4>Prefecto</h4>
                         <div class="dignidad-body">
-                            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                                 <div class="form-group" style="margin-bottom:0;">
-                                    <label style="font-size:0.76rem;">Lista 4 – Edison Romo</label>
+                                    <label style="font-size:0.76rem;">Lista 1 – Segundo Chulde</label>
+                                    <input type="text" id="pref-l1" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 12-4 – Edison Romo</label>
                                     <input type="text" id="pref-l4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
@@ -475,7 +482,7 @@
                                     <input type="text" id="alc-l1" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
-                                    <label style="font-size:0.76rem;">Lista 4 – Andrés Ponce</label>
+                                    <label style="font-size:0.76rem;">Lista 12-4 – Andrés Ponce</label>
                                     <input type="text" id="alc-l4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
                                 </div>
                                 <div class="form-group" style="margin-bottom:0;">
@@ -594,6 +601,49 @@
                         </div>
                     </div>
 
+                    <!-- JUNTA PARROQUIAL -->
+                    <div class="dignidad-section">
+                        <h4>Junta Parroquial</h4>
+                        <div class="dignidad-body">
+                            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 1</label>
+                                    <input type="text" id="jp-l1" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 7</label>
+                                    <input type="text" id="jp-l7" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 12 - 4</label>
+                                    <input type="text" id="jp-l124" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 17 - 18</label>
+                                    <input type="text" id="jp-l1718" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 63</label>
+                                    <input type="text" id="jp-l63" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Lista 105</label>
+                                    <input type="text" id="jp-l105" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
+                                </div>
+                            </div>
+                            <div class="dignidad-subrow" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Blancos</label>
+                                    <input type="text" id="jp-blancos" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label style="font-size:0.76rem;">Nulos</label>
+                                    <input type="text" id="jp-nulos" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required placeholder="0">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- TOTALES GENERALES -->
                     <div class="form-group">
                         <label for="total-sufragantes">Total de Sufragantes (Padrón de la Mesa)</label>
@@ -676,6 +726,7 @@
                     <button class="dignidad-tab" id="tab-prefecto" onclick="window._switchTab('prefecto')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">Prefecto</button>
                     <button class="dignidad-tab" id="tab-cu" onclick="window._switchTab('cu')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">Conc. Urbanos</button>
                     <button class="dignidad-tab" id="tab-cr" onclick="window._switchTab('cr')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">Conc. Rurales</button>
+                    <button class="dignidad-tab" id="tab-jp" onclick="window._switchTab('jp')" style="flex:1; padding:12px 8px; border:none; background:transparent; font-weight:600; color:var(--text-muted); font-size:0.85rem; cursor:pointer; white-space:nowrap;">Junta Parr.</button>
                 </div>
 
                 <!-- ALCALDE -->
@@ -693,6 +744,10 @@
                 <!-- CONCEJALES RURALES -->
                 <div id="panel-cr" class="dignidad-panel" style="padding:16px; display:none;">
                     <div id="scores-cr" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+                <!-- JUNTA PARROQUIAL -->
+                <div id="panel-jp" class="dignidad-panel" style="padding:16px; display:none;">
+                    <div id="scores-jp" style="display:flex; flex-direction:column; gap:8px;"></div>
                 </div>
             </div>
 
@@ -755,7 +810,7 @@
                                 <th>Mesa / Establ.</th>
                                 <th style="color:var(--primary);">Fabián (L17-18)</th>
                                 <th>L1 Lucero</th>
-                                <th>L4 Ponce</th>
+                                <th>L12-4 Ponce</th>
                                 <th>L7 Jácome</th>
                                 <th>L63 Castillo</th>
                                 <th>L105 Proaño</th>
@@ -865,46 +920,55 @@
                     style="animation-duration:45s; color:#d4d4d8; white-space:nowrap; font-weight:500;">Esperando reportes en tiempo real...</div>
             </div>
 
-            <!-- GRID PRINCIPAL: 2x2 Distribución (4 Dignidades) + Actas/SOS + Top Mesas -->
+            <!-- GRID PRINCIPAL: Distribución (5 Dignidades) + Actas/SOS + Top Mesas -->
             <div
-                style="display:grid; grid-template-columns:1.55fr 1fr 270px; gap:12px; padding:12px 16px; flex:1; overflow:hidden; min-height:0;">
+                style="display:grid; grid-template-columns:1.65fr 0.95fr 255px; gap:12px; padding:12px 16px; flex:1; overflow:hidden; min-height:0;">
 
-                <!-- COL IZQUIERDA (2x2): Distribución de las 4 Dignidades -->
-                <div style="display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:12px; min-height:0; overflow:hidden;">
+                <!-- COL IZQUIERDA (5 Dignidades): 2x2 + Junta Parroquial -->
+                <div style="display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr 1fr; gap:10px; min-height:0; overflow:hidden;">
                     <!-- ALCALDE -->
                     <div style="background:#14161b; border:1px solid #262a33; border-radius:6px; display:flex; flex-direction:column; min-height:0; overflow:hidden;">
-                        <div style="background:#1a1d24; border-bottom:1px solid #262a33; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
-                            <span style="font-size:0.66rem; color:#e4e4e7; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Alcalde</span>
-                            <span id="tv-sum-alcalde" style="font-size:0.66rem; color:#9ca3af; font-weight:600;">0 votos</span>
+                        <div style="background:#1a1d24; border-bottom:1px solid #262a33; padding:6px 12px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+                            <span style="font-size:0.65rem; color:#e4e4e7; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Alcalde</span>
+                            <span id="tv-sum-alcalde" style="font-size:0.65rem; color:#9ca3af; font-weight:600;">0 votos</span>
                         </div>
-                        <div style="flex:1; position:relative; min-height:0; padding:10px;"><canvas id="chart-tv-distribucion"></canvas></div>
+                        <div style="flex:1; position:relative; min-height:0; padding:8px;"><canvas id="chart-tv-distribucion"></canvas></div>
                     </div>
 
                     <!-- PREFECTO -->
                     <div style="background:#14161b; border:1px solid #262a33; border-radius:6px; display:flex; flex-direction:column; min-height:0; overflow:hidden;">
-                        <div style="background:#1a1d24; border-bottom:1px solid #262a33; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
-                            <span style="font-size:0.66rem; color:#e4e4e7; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Prefecto</span>
-                            <span id="tv-sum-prefecto" style="font-size:0.66rem; color:#9ca3af; font-weight:600;">0 votos</span>
+                        <div style="background:#1a1d24; border-bottom:1px solid #262a33; padding:6px 12px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+                            <span style="font-size:0.65rem; color:#e4e4e7; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Prefecto</span>
+                            <span id="tv-sum-prefecto" style="font-size:0.65rem; color:#9ca3af; font-weight:600;">0 votos</span>
                         </div>
-                        <div style="flex:1; position:relative; min-height:0; padding:10px;"><canvas id="chart-tv-prefecto"></canvas></div>
+                        <div style="flex:1; position:relative; min-height:0; padding:8px;"><canvas id="chart-tv-prefecto"></canvas></div>
                     </div>
 
                     <!-- CONCEJALES URBANOS -->
                     <div style="background:#14161b; border:1px solid #262a33; border-radius:6px; display:flex; flex-direction:column; min-height:0; overflow:hidden;">
-                        <div style="background:#1a1d24; border-bottom:1px solid #262a33; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
-                            <span style="font-size:0.66rem; color:#e4e4e7; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Concejales Urbanos</span>
-                            <span id="tv-sum-cu" style="font-size:0.66rem; color:#9ca3af; font-weight:600;">0 votos</span>
+                        <div style="background:#1a1d24; border-bottom:1px solid #262a33; padding:6px 12px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+                            <span style="font-size:0.65rem; color:#e4e4e7; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Concejales Urbanos</span>
+                            <span id="tv-sum-cu" style="font-size:0.65rem; color:#9ca3af; font-weight:600;">0 votos</span>
                         </div>
-                        <div style="flex:1; position:relative; min-height:0; padding:10px;"><canvas id="chart-tv-cu"></canvas></div>
+                        <div style="flex:1; position:relative; min-height:0; padding:8px;"><canvas id="chart-tv-cu"></canvas></div>
                     </div>
 
                     <!-- CONCEJALES RURALES -->
                     <div style="background:#14161b; border:1px solid #262a33; border-radius:6px; display:flex; flex-direction:column; min-height:0; overflow:hidden;">
-                        <div style="background:#1a1d24; border-bottom:1px solid #262a33; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
-                            <span style="font-size:0.66rem; color:#e4e4e7; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Concejales Rurales</span>
-                            <span id="tv-sum-cr" style="font-size:0.66rem; color:#9ca3af; font-weight:600;">0 votos</span>
+                        <div style="background:#1a1d24; border-bottom:1px solid #262a33; padding:6px 12px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+                            <span style="font-size:0.65rem; color:#e4e4e7; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Concejales Rurales</span>
+                            <span id="tv-sum-cr" style="font-size:0.65rem; color:#9ca3af; font-weight:600;">0 votos</span>
                         </div>
-                        <div style="flex:1; position:relative; min-height:0; padding:10px;"><canvas id="chart-tv-cr"></canvas></div>
+                        <div style="flex:1; position:relative; min-height:0; padding:8px;"><canvas id="chart-tv-cr"></canvas></div>
+                    </div>
+
+                    <!-- JUNTA PARROQUIAL -->
+                    <div style="grid-column: 1 / -1; background:#14161b; border:1px solid #262a33; border-radius:6px; display:flex; flex-direction:column; min-height:0; overflow:hidden;">
+                        <div style="background:#1a1d24; border-bottom:1px solid #262a33; padding:6px 12px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+                            <span style="font-size:0.65rem; color:#e4e4e7; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Junta Parroquial</span>
+                            <span id="tv-sum-jp" style="font-size:0.65rem; color:#9ca3af; font-weight:600;">0 votos</span>
+                        </div>
+                        <div style="flex:1; position:relative; min-height:0; padding:8px;"><canvas id="chart-tv-jp"></canvas></div>
                     </div>
                 </div>
 
@@ -1140,7 +1204,7 @@
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <!-- Supabase SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js.js?v=14"></script>
+    <script src="js.js?v=16"></script>
 
     <script>
         if ('serviceWorker' in navigator) {
